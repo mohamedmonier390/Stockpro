@@ -71,7 +71,7 @@ function escapeHtml(value) {
 async function loadCompanySnapshot() {
   if (!selectedCompany) return;
   message($('syncState'),'جارٍ تحميل النسخة المشتركة...');
-  const {data,error}=await supabase.rpc('get_company_snapshot',{target_company:selectedCompany.id});
+  const {data,error}=await supabase.rpc('get_company_snapshot',{target_company:selectedCompany.company_id});
   if (error) {
     showNoSnapshot();
     message($('syncState'),'تعذر قراءة بيانات الشركة: '+error.message,true);
@@ -89,8 +89,8 @@ async function loadCompanySnapshot() {
 async function attachRealtime() {
   if (realtimeChannel) await supabase.removeChannel(realtimeChannel);
   if (!selectedCompany) return;
-  realtimeChannel=supabase.channel('web-company-'+selectedCompany.id)
-    .on('postgres_changes',{event:'*',schema:'public',table:'company_data_snapshots',filter:'company_id=eq.'+selectedCompany.id},()=>loadCompanySnapshot())
+  realtimeChannel=supabase.channel('web-company-'+selectedCompany.company_id)
+    .on('postgres_changes',{event:'*',schema:'public',table:'company_data_snapshots',filter:'company_id=eq.'+selectedCompany.company_id},()=>loadCompanySnapshot())
     .subscribe(status=> {
       if(status==='SUBSCRIBED') message($('syncState'),'الاتصال اللحظي مفعّل. '+$('syncState').textContent);
     });
