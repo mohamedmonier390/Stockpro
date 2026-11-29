@@ -71,16 +71,16 @@ function escapeHtml(value) {
 async function loadCompanySnapshot() {
   if (!selectedCompany) return;
   message($('syncState'),'جارٍ تحميل النسخة المشتركة...');
-  const {data,error}=await supabase.from('company_data_snapshots').select('payload,revision,updated_at,updated_by').eq('company_id',selectedCompany.company_id).maybeSingle();
+  const {data,error}=await supabase.from('company_data_snapshots').select('company_id,payload,revision,updated_at,updated_by').eq('company_id',selectedCompany.company_id).limit(1);
   if (error) {
     showNoSnapshot();
     message($('syncState'),'تعذر قراءة بيانات الشركة: '+error.message,true);
     return;
   }
-  const row=Array.isArray(data)?(data.length?data[0]:null):(data||null);
+  const row=Array.isArray(data)&&data.length?data[0]:null;
   if (!row) {
     showNoSnapshot();
-    message($('syncState'),'حسابك متصل، لكن لم يتم رفع نسخة بيانات مشتركة للشركة بعد.');
+    message($('syncState'),'لا توجد نتيجة للنسخة المشتركة. Company ID: '+selectedCompany.company_id+' | نتيجة الاستعلام: '+(Array.isArray(data)?data.length:'غير قائمة'));
   } else {
     renderSnapshot(row);
     message($('syncState'),'تم تحميل النسخة المشتركة رقم '+row.revision+' بنجاح.');
