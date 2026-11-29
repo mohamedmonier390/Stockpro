@@ -1,5 +1,5 @@
 const createClient=window.supabase?.createClient;
-if(!createClient)throw new Error('Supabase library failed to load');
+if(!createClient){const msg=document.getElementById('authMessage');if(msg)msg.textContent='تعذر تحميل مكتبة الاتصال (Supabase). تحقق من اتصال الإنترنت أو جرّب تحديث الصفحة.';throw new Error('Supabase CDN library unavailable');}
 window.addEventListener('error',e=>{const n=document.getElementById('authMessage');if(n&&!document.body.classList.contains('authenticated'))n.textContent='خطأ في تشغيل صفحة الدخول: '+(e.message||'خطأ JavaScript')});
 window.addEventListener('unhandledrejection',e=>{const n=document.getElementById('authMessage');if(n&&!document.body.classList.contains('authenticated'))n.textContent='تعذر إكمال الاتصال: '+(e.reason?.message||String(e.reason||'خطأ غير معروف'))});
 const supabase=createClient('https://bgebhdsahnlvpqogeovm.supabase.co','sb_publishable_W0QLKxSXWbF6GLFW4R2tfA_O3SEkkdd');
