@@ -27,5 +27,10 @@ jobs:
           grep -q 'id="menuBtn"' web/index.html
           grep -q 'id="langBtn"' web/index.html
           grep -q 'id="dateLabel"' web/index.html
-          grep -q 'id="chart"' web/index.html
-          echo "Prototype files and expected dashboard elements verified."
+          grep -q 'id="loginForm"' web/index.html
+          grep -q 'id="emailInput"' web/index.html
+          grep -q 'id="passwordInput"' web/index.html
+          grep -q 'id="authMessage"' web/index.html
+          grep -q 'company_data_snapshots' web/app.js
+          grep -q 'signInWithPassword' web/app.js
+          echo "Login form, authentication, and snapshot integration markers verified."
