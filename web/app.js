@@ -86,20 +86,25 @@ async function finishLogin(authUser){
  user=authUser;
  $('accountEmail').textContent=user.email||'';
  $('userAvatar').textContent=(user.email||'S')[0].toUpperCase();
+ // Authentication succeeded: show the account immediately. Company data loading
+ // must never send a valid user back to the login form.
+ connect(true);
+ status('authMessage','تم تسجيل الدخول. جارٍ تحميل بيانات الشركة...');
+ status('syncState','جارٍ تحميل عضوية الشركة وبياناتها...');
  let stage='تحميل عضوية الشركة';
  try{
-  status('authMessage','تم التحقق من الحساب. جارٍ تحميل بيانات الشركة...');
   await loadCompanies();
   stage='تحميل بيانات الشركة';
   await loadSnapshot();
-  connect(true);
   stage='تشغيل المزامنة اللحظية';
-  try{await subscribe();status('syncState','تم تحميل البيانات وتشغيل المزامنة اللحظية.')}catch(re){status('syncState','البيانات محمّلة، لكن المزامنة اللحظية تعذرت: '+(re?.message||re),true)}
-  status('authMessage','تم تسجيل الدخول وتحميل بيانات الشركة بنجاح.');
+  try{await subscribe();status('syncState','تم تحميل البيانات وتشغيل المزامنة اللحظية.')}
+  catch(re){status('syncState','تم الدخول وتحميل البيانات، لكن المزامنة اللحظية تعذرت: '+(re?.message||re),true)}
+  status('authMessage','تم تسجيل الدخول بنجاح.');
   return true;
  }catch(err){
-  connect(false);
-  status('authMessage','تم التحقق من كلمة المرور، لكن تعذر '+stage+': '+(err?.message||String(err))+' . بيانات الدخول لم تُحذف؛ راجع الرسالة ثم أعد المحاولة.',true);
+  connect(true);
+  status('syncState','تم تسجيل الدخول، لكن تعذر '+stage+': '+(err?.message||String(err)),true);
+  status('authMessage','الحساب مسجل دخوله. المشكلة الآن في تحميل بيانات الشركة وليست في كلمة المرور.',true);
   return false;
  }
 }
