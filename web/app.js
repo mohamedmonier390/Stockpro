@@ -1,17 +1,14 @@
-const createClient=window.supabase?.createClient;
-if(!createClient){const msg=document.getElementById('authMessage');if(msg)msg.textContent='تعذر تحميل مكتبة الاتصال (Supabase). تحقق من اتصال الإنترنت أو جرّب تحديث الصفحة.';throw new Error('Supabase CDN library unavailable');}
-window.addEventListener('error',e=>{const n=document.getElementById('authMessage');if(n&&!document.body.classList.contains('authenticated'))n.textContent='خطأ في تشغيل صفحة الدخول: '+(e.message||'خطأ JavaScript')});
-window.addEventListener('unhandledrejection',e=>{const n=document.getElementById('authMessage');if(n&&!document.body.classList.contains('authenticated'))n.textContent='تعذر إكمال الاتصال: '+(e.reason?.message||String(e.reason||'خطأ غير معروف'))});
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const supabase=createClient('https://bgebhdsahnlvpqogeovm.supabase.co','sb_publishable_W0QLKxSXWbF6GLFW4R2tfA_O3SEkkdd');
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),num=v=>Number(v||0),today=()=>new Date().toISOString().slice(0,10);
 let user=null,company=null,payload={},revision=0,conflict=false,items=[],sites=[],warehouses=[],balances={},movements=[],meals=[],expenses=[],realtime=null;
 $('dateLabel').textContent=new Intl.DateTimeFormat('ar-EG',{dateStyle:'full'});$('mealDate').value=today();$('expenseDate').value=today();
 $('menuBtn').onclick=()=>document.querySelector('.sidebar').classList.toggle('open');
 function status(id,t,err=false){$(id).textContent=t;$(id).classList.toggle('error',err)}
-function connect(v){document.body.classList.toggle('authenticated',v);$('authPanel').classList.toggle('hidden',v);$('accountPanel').classList.toggle('hidden',!v);$('connectionBadge').textContent=v?'متصل بالكلاود':'غير متصل';$('connectionBadge').classList.toggle('connected',v)}
+function connect(v){$('authPanel').classList.toggle('hidden',v);$('accountPanel').classList.toggle('hidden',!v);$('connectionBadge').textContent=v?'متصل بالكلاود':'غير متصل';$('connectionBadge').classList.toggle('connected',v)}
 function parse(k,def){let x=payload[k];if(typeof x==='string'){try{return JSON.parse(x)}catch{}}return x??def}
 function opt(list,placeholder='اختر...'){return '<option value="">'+placeholder+'</option>'+list.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')}
-function snapshotFromUI(){payload={...payload,app:'StockPro',schema:1,savedAt:new Date().toISOString(),items:JSON.stringify(items.map(x=>({n:x.name,c:x.code,u:x.unit,cost:num(x.cost),q:num(x.q),min:num(x.minimum_stock)}))),sites:JSON.stringify(sites.map(x=>({n:x.name,c:x.client_name,b:num(x.breakfast_price),l:num(x.lunch_price),d:num(x.dinner_price)}))),warehouses:JSON.stringify(warehouses.map(x=>({n:x.name,s:x.site_name||'',m:x.manager_name||'',main:!!x.is_main}))),stockBalances:JSON.stringify(balances),movements:JSON.stringify(movements.map(x=>({i:x.item_name,t:x.type,q:num(x.quantity),n:x.notes||'',d:x.timestamp||'',w:x.warehouse_name||'',ref:x.reference||'',cost:x.cost??null}))),days:JSON.stringify(meals.map(x=>({s:x.site_name,t:x.timestamp,b:num(x.breakfast),l:num(x.lunch),d:num(x.dinner),e:num(x.extra_meals),id:x.id}))),expenses:JSON.stringify(expenses.map(x=>({id:x.id,s:x.site_name||'',c:x.category,n:x.note||'',d:x.date,a:num(x.amount)}))) };
+function snapshotFromUI(){payload={...payload,app:'StockPro',schema:1,savedAt:new Date().toISOString(),items:JSON.stringify(items.map(x=>({n:x.name,c:x.code,u:x.unit,cost:num(x.cost),q:num(x.q),min:num(x.minimum_stock)}))),sites:JSON.stringify(sites.map(x=>({n:x.name,c:x.client_name,b:num(x.breakfast_price),l:num(x.lunch_price),d:num(x.dinner_price)}))),warehouses:JSON.stringify(warehouses.map(x=>({n:x.name,s:x.site_name||'',m:x.manager_name||'',main:!!x.is_main}))),stockBalances:JSON.stringify(balances),movements:JSON.stringify(movements.map(x=>({i:x.item_name,t:x.type,q:num(x.quantity),n:x.notes||'',d:x.timestamp||'',w:x.warehouse_name||'',ref:x.reference||'',cost:x.cost??null}))),days:JSON.stringify(meals.map(x=>({s:x.site_name,t:x.timestamp,b:num(x.breakfast),l:num(x.lunch),d:num(x.dinner),e:num(x.extra_meals),id:x.id}))),expenses:JSON.stringify(expenses.map(x=>({id:x.id,s:x.site_name||'',c:x.category,n:x.note||'',d:x.date,a:num(x.amount)}))))};
 }
 function normalize(){
  items=parse('items',[]).map(x=>({name:x.n||'',code:x.c||'',unit:x.u||'',cost:num(x.cost),q:num(x.q),minimum_stock:num(x.min)}));
@@ -85,42 +82,7 @@ function fillMovementSelects(){$('movementItem').innerHTML=opt(items.map((x,i)=>
 $('movementForm').onsubmit=async e=>{e.preventDefault();const typ=$('movementType').value,item=items[+$('movementItem').value],source=warehouses[+$('movementSource').value],dest=typ==='تحويل'?warehouses[+$('movementDestination').value]:null,qty=num($('movementQuantity').value);if(!item||!source||qty<=0){status('movementState','حدد الصنف والمخزن وكمية صحيحة.',true);return}if(typ==='تحويل'&&(!dest||dest.name===source.name)){status('movementState','اختار مخزنين مختلفين.',true);return}const sourceStock=num(balances[source.name]?.[item.name]);if(typ!=='إضافة'&&sourceStock<qty){status('movementState','الرصيد غير كافٍ في المصدر. المتاح: '+sourceStock,true);return}const ts=new Date().toISOString(),ref=$('movementReference').value.trim(),note=$('movementNotes').value.trim();if(typ==='إضافة'){balances[source.name]=balances[source.name]||{};balances[source.name][item.name]=sourceStock+qty;movements.unshift({item_name:item.name,type:'استلام',quantity:qty,warehouse_name:source.name,timestamp:ts,reference:ref,notes:note,cost:item.cost})}else if(typ==='صرف'){balances[source.name][item.name]=sourceStock-qty;movements.unshift({item_name:item.name,type:'صرف',quantity:qty,warehouse_name:source.name,timestamp:ts,reference:ref,notes:note,cost:item.cost})}else{balances[source.name][item.name]=sourceStock-qty;balances[dest.name]=balances[dest.name]||{};balances[dest.name][item.name]=num(balances[dest.name][item.name])+qty;movements.unshift({item_name:item.name,type:'تحويل صادر',quantity:qty,warehouse_name:source.name,timestamp:ts,reference:ref,notes:'إلى '+dest.name+(note?' | '+note:''),cost:item.cost},{item_name:item.name,type:'تحويل وارد',quantity:qty,warehouse_name:dest.name,timestamp:ts,reference:ref,notes:'من '+source.name+(note?' | '+note:''),cost:item.cost})}if(await saveSnapshot()){normalize();render();e.target.reset();status('movementState','تم تسجيل الحركة وحفظ الرصيد في النسخة المشتركة');$('destinationWrap').classList.toggle('hidden',$('movementType').value!=='تحويل')}};
 $('refreshBtn').onclick=refresh;
 async function subscribe(){if(!company)return;if(realtime)await supabase.removeChannel(realtime);realtime=supabase.channel('web-snapshot-'+company.id).on('postgres_changes',{event:'*',schema:'public',table:'company_data_snapshots',filter:'company_id=eq.'+company.id},async ev=>{const row=ev.new;if(row?.revision>revision){conflict=true;status('syncState','وصل تحديث من جهاز آخر. اضغط «تحديث البيانات» لمراجعته قبل أي حفظ.',true)}}).subscribe()}
-async function finishLogin(authUser){
- user=authUser;
- $('accountEmail').textContent=user.email||'';
- $('userAvatar').textContent=(user.email||'S')[0].toUpperCase();
- // Authentication succeeded: show the account immediately. Company data loading
- // must never send a valid user back to the login form.
- connect(true);
- status('authMessage','تم تسجيل الدخول. جارٍ تحميل بيانات الشركة...');
- status('syncState','جارٍ تحميل عضوية الشركة وبياناتها...');
- let stage='تحميل عضوية الشركة';
- try{
-  await loadCompanies();
-  stage='تحميل بيانات الشركة';
-  await loadSnapshot();
-  stage='تشغيل المزامنة اللحظية';
-  try{await subscribe();status('syncState','تم تحميل البيانات وتشغيل المزامنة اللحظية.')}
-  catch(re){status('syncState','تم الدخول وتحميل البيانات، لكن المزامنة اللحظية تعذرت: '+(re?.message||re),true)}
-  status('authMessage','تم تسجيل الدخول بنجاح.');
-  return true;
- }catch(err){
-  connect(true);
-  status('syncState','تم تسجيل الدخول، لكن تعذر '+stage+': '+(err?.message||String(err)),true);
-  status('authMessage','الحساب مسجل دخوله. المشكلة الآن في تحميل بيانات الشركة وليست في كلمة المرور.',true);
-  return false;
- }
-}
-window.stockProLogin=async e=>{
- e.preventDefault();const b=$('loginButton'),email=$('emailInput').value.trim(),password=$('passwordInput').value;
- b.disabled=true;b.textContent='جارٍ التحقق...';status('authMessage','جارٍ الاتصال والتحقق من الحساب...');
- try{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;if(!data?.user)throw Error('لم يتم استرجاع بيانات المستخدم');await finishLogin(data.user)}
- catch(err){user=null;connect(false);status('authMessage','تعذر تسجيل الدخول: '+(err?.message||String(err)),true)}
- finally{b.disabled=false;b.textContent='تسجيل الدخول'}
-};
-$('loginForm').addEventListener('submit',window.stockProLogin);
-window.__stockproLoginReady=true;
+$('loginForm').onsubmit=async e=>{e.preventDefault();const b=$('loginButton');b.disabled=true;status('authMessage','جارٍ تسجيل الدخول...');const {data,error}=await supabase.auth.signInWithPassword({email:$('emailInput').value.trim(),password:$('passwordInput').value});b.disabled=false;if(error){status('authMessage',error.message,true);return}user=data.user;connect(true);$('accountEmail').textContent=user.email;$('userAvatar').textContent=(user.email||'S')[0].toUpperCase();try{await loadCompanies();await loadSnapshot();await subscribe()}catch(err){status('syncState',err.message||String(err),true)}};
 $('logoutButton').onclick=async()=>{if(realtime)await supabase.removeChannel(realtime);realtime=null;await supabase.auth.signOut();user=null;company=null;connect(false);status('authMessage','تم تسجيل الخروج')};
 
 connect(false);
-(async()=>{try{const {data,error}=await supabase.auth.getSession();if(error)throw error;if(data?.session?.user){$('emailInput').value=data.session.user.email||'';await finishLogin(data.session.user)}}catch(err){connect(false);status('authMessage','تعذر استعادة الجلسة: '+(err?.message||String(err)),true)}})();
