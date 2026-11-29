@@ -71,7 +71,7 @@ function escapeHtml(value) {
 async function loadCompanySnapshot() {
   if (!selectedCompany) return;
   message($('syncState'),'جارٍ تحميل النسخة المشتركة...');
-  const {data,error}=await supabase.rpc('get_company_snapshot',{target_company:selectedCompany.company_id});
+  const {data,error}=await supabase.from('company_data_snapshots').select('payload,revision,updated_at,updated_by').eq('company_id',selectedCompany.company_id).maybeSingle();
   if (error) {
     showNoSnapshot();
     message($('syncState'),'تعذر قراءة بيانات الشركة: '+error.message,true);
