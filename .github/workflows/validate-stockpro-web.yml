@@ -25,7 +25,7 @@ jobs:
           test -f web/styles.css
           test -f web/app.js
           grep -q 'id="menuBtn"' web/index.html
-          grep -q 'id="langBtn"' web/index.html
+          grep -q 'id="connectionBadge"' web/index.html
           grep -q 'id="dateLabel"' web/index.html
           grep -q 'id="loginForm"' web/index.html
           grep -q 'id="emailInput"' web/index.html
