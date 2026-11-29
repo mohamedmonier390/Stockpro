@@ -39,7 +39,7 @@ async function loadCompanies(){
  $('companySelect').onchange=async()=>{company=cs.find(x=>x.id===$('companySelect').value);$('companyLabel').textContent=company.name;if(realtime)await supabase.removeChannel(realtime);await loadSnapshot();subscribe()};
 }
 function render(){
- renderItems();renderSites();renderWarehouses();renderBalance();renderMeals();renderExpenses();renderMovements();renderCosts();
+ renderItems();renderSites();renderWarehouses();fillMovementSelects();renderBalance();renderMeals();renderExpenses();renderMovements();renderCosts();
  $('sitesMetric').textContent=sites.length;$('itemsMetric').textContent=items.length;$('warehousesMetric').textContent=warehouses.length;$('movementsMetric').textContent=movements.length;
 }
 function renderItems(){
