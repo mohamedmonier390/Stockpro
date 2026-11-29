@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102b46"><title>StockPro Business Web</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">S</div><div><strong>StockPro</strong><small>BUSINESS</small></div></div>
+      <div class="company-label">شركة التغذية والخدمات</div>
+      <nav>
+        <a class="active" href="#"><span>▦</span> لوحة المؤشرات</a>
+        <a href="#"><span>⌂</span> المواقع</a>
+        <a href="#"><span>▤</span> المخازن والأرصدة</a>
+        <a href="#"><span>⇄</span> التحويلات</a>
+        <a href="#"><span>↓</span> صرف الخامات</a>
+        <a href="#"><span>♨</span> تسجيل الوجبات</a>
+        <a href="#"><span>◷</span> حركة المخزون</a>
+        <a href="#"><span>▥</span> تحليل التكاليف</a>
+        <a href="#"><span>▧</span> التقارير وExcel</a>
+        <a href="#"><span>⚙</span> الإعدادات</a>
+      </nav>
+      <div class="sidebar-foot">نسخة واجهة تجريبية · غير متصلة بالبيانات</div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div><button class="menu" id="menuBtn" aria-label="القائمة">☰</button><span class="eyebrow">نظرة عامة</span><h1>لوحة المؤشرات</h1></div>
+        <div class="top-actions"><span class="demo-chip">DEMO · بيانات تجريبية</span><button id="langBtn" class="lang">English</button><div class="avatar">م</div></div>
+      </header>
+      <section class="welcome"><div><h2>أهلاً بك في StockPro 👋</h2><p>ملخص حركة المخزون وتكاليف المواقع</p></div><div class="date" id="dateLabel"></div></section>
+      <section class="kpis">
+        <article class="kpi"><div class="kpi-icon teal">▤</div><span>إجمالي الأصناف</span><strong>1,248</strong><small>صنف مسجل</small></article>
+        <article class="kpi"><div class="kpi-icon blue">⌂</div><span>المخازن</span><strong>8</strong><small>المخزن الرئيسي + مواقع</small></article>
+        <article class="kpi"><div class="kpi-icon amber">⇩</div><span>صرف الشهر</span><strong>186,420 <i>ج.م</i></strong><small>قيمة الاستهلاك التجريبي</small></article>
+        <article class="kpi"><div class="kpi-icon red">!</div><span>أصناف تحت الحد</span><strong>17</strong><small>تحتاج مراجعة</small></article>
+      </section>
+      <section class="content-grid">
+        <article class="panel cost-panel"><div class="panel-head"><div><h3>تكلفة الخامات حسب الموقع</h3><p>مقارنة استهلاك الشهر الحالي · بيانات توضيحية</p></div><button class="ghost">هذا الشهر⌄</button></div>
+          <div class="chart" id="chart"><div class="chart-grid"><span>200k</span><span>150k</span><span>100k</span><span>50k</span><span>0</span></div><div class="bars">
+            <div class="bar-wrap"><div class="bar" style="height:84%"></div><label>موقع A</label></div><div class="bar-wrap"><div class="bar b2" style="height:62%"></div><label>موقع B</label></div><div class="bar-wrap"><div class="bar b3" style="height:48%"></div><label>موقع C</label></div><div class="bar-wrap"><div class="bar b4" style="height:37%"></div><label>موقع D</label></div><div class="bar-wrap"><div class="bar b5" style="height:24%"></div><label>موقع E</label></div>
+          </div></div></article>
+        <article class="panel"><div class="panel-head"><div><h3>ملخص المخزون</h3><p>مؤشرات سريعة</p></div></div><div class="stock-summary"><div><span>إجمالي قيمة المخزون</span><strong>842,750 ج.م</strong></div><div><span>حركات اليوم</span><strong>32 حركة</strong></div><div><span>تحويلات قيد المراجعة</span><strong>4</strong></div><div><span>أصناف بدون حركة</span><strong>93</strong></div></div></article>
+      </section>
+      <section class="panel table-panel"><div class="panel-head"><div><h3>أعلى المواقع تكلفة</h3><p>التكلفة الفعلية للخامات المصروفة — لا تشمل التحويلات</p></div><button class="ghost">عرض التقرير ←</button></div><div class="table-scroll"><table><thead><tr><th>الموقع</th><th>عدد الوجبات</th><th>تكلفة الخامات</th><th>متوسط تكلفة الوجبة</th><th>مقارنة بالشهر السابق</th></tr></thead><tbody><tr><td>موقع A</td><td>12,480</td><td>164,200 ج.م</td><td>13.16 ج.م</td><td class="up">↑ 4.2%</td></tr><tr><td>موقع B</td><td>10,260</td><td>121,650 ج.م</td><td>11.85 ج.م</td><td class="down">↓ 2.1%</td></tr><tr><td>موقع C</td><td>8,940</td><td>94,310 ج.م</td><td>10.55 ج.م</td><td class="up">↑ 1.7%</td></tr><tr><td>موقع D</td><td>7,120</td><td>72,880 ج.م</td><td>10.24 ج.م</td><td class="down">↓ 3.6%</td></tr></tbody></table></div></section>
+      <footer>StockPro Business Web · تصميم أولي · البيانات المعروضة تجريبية فقط</footer>
+    </main>
+  </div>
+  <script src="./app.js"></script>
+</body></html>
