@@ -146,8 +146,9 @@ $('logoutButton').addEventListener('click',async()=>{
 supabase.auth.onAuthStateChange((event)=>{
   if(event==='SIGNED_OUT'){activeUserId=null;selectedCompany=null;setConnected(false);}
 });
-const {data:sessionData}=await supabase.auth.getSession();
-if(sessionData.session) await afterLogin(sessionData.session.user);
+// Start with an explicit login screen. Clear any saved browser session so the user is prompted to authenticate.
+await supabase.auth.signOut({scope:'local'}).catch(()=>{});
+setConnected(false);
 
 $('langBtn').addEventListener('click',()=>{
   english=!english;
