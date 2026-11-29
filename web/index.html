@@ -12,6 +12,7 @@
       <div class="company-label" id="companyLabel">لم يتم تسجيل الدخول</div>
       <nav>
         <a class="active" href="#dashboard"><span>▦</span> لوحة المؤشرات</a>
+        <a href="#items"><span>▤</span> إدارة الأصناف</a>
         <a href="#sites"><span>⌂</span> المواقع</a>
         <a href="#warehouses"><span>▤</span> المخازن والأرصدة</a>
         <a href="#transfers"><span>⇄</span> التحويلات</a>
@@ -50,6 +51,7 @@
         <article class="kpi"><div class="kpi-icon amber">▣</div><span>المخازن</span><strong id="warehousesMetric">—</strong><small>من بيانات الكلاود</small></article>
         <article class="kpi"><div class="kpi-icon red">◷</div><span>حركات المخزون</span><strong id="movementsMetric">—</strong><small>من بيانات الكلاود</small></article>
       </section>
+      <section class="panel items-panel" id="items"><div class="panel-head"><div><h3>إدارة الأصناف</h3><p>قراءة وإضافة وتعديل الأصناف من قاعدة البيانات مباشرة حسب الصلاحيات</p></div></div><div class="item-form-grid"><label>كود الصنف<input id="itemCode" placeholder="كود / Barcode"></label><label>اسم الصنف<input id="itemName" required placeholder="اسم الصنف"></label><label>الوحدة<input id="itemUnit" placeholder="كيلو / قطعة / لتر"></label><label>التكلفة<input id="itemCost" type="number" min="0" step="0.01" value="0"></label><label>حد الطلب<input id="itemMinimum" type="number" min="0" step="0.01" value="0"></label><div class="item-form-actions"><button class="primary" id="saveItemBtn">حفظ الصنف</button><button class="ghost" id="cancelItemBtn">إلغاء التعديل</button></div></div><div class="item-toolbar"><input id="itemSearch" placeholder="بحث في الأصناف..."><span id="itemsState" class="sync-state">سجّل الدخول لعرض الأصناف</span></div><div class="table-scroll"><table><thead><tr><th>الكود</th><th>الصنف</th><th>الوحدة</th><th>التكلفة</th><th>حد الطلب</th><th>إجراء</th></tr></thead><tbody id="itemsTable"><tr><td colspan="6" class="empty-cell">لم يتم تحميل الأصناف.</td></tr></tbody></table></div></section>
       <section class="content-grid">
         <article class="panel cost-panel"><div class="panel-head"><div><h3>تكلفة الخامات حسب الموقع</h3><p>سيتم عرضها بعد تحميل بيانات التشغيل والتحقق من طريقة احتساب التكلفة</p></div></div><div class="empty-data" id="costChart">لا توجد بيانات سحابية لعرض تحليل التكاليف حتى الآن.</div></article>
         <article class="panel"><div class="panel-head"><div><h3>ملخص المخزون</h3><p>مؤشرات من بيانات الشركة</p></div></div><div class="stock-summary"><div><span>حالة البيانات</span><strong id="snapshotStatus">غير متصل</strong></div><div><span>رقم نسخة المزامنة</span><strong id="revisionMetric">—</strong></div><div><span>آخر تحديث</span><strong id="updatedMetric">—</strong></div><div><span>وضع الموقع</span><strong>قراءة فقط</strong></div></div></article>
