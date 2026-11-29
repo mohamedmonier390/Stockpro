@@ -77,7 +77,7 @@ async function loadCompanySnapshot() {
     message($('syncState'),'تعذر قراءة بيانات الشركة: '+error.message,true);
     return;
   }
-  const row=Array.isArray(data)&&data.length?data[0]:null;
+  const row=Array.isArray(data)?(data.length?data[0]:null):(data||null);
   if (!row) {
     showNoSnapshot();
     message($('syncState'),'حسابك متصل، لكن لم يتم رفع نسخة بيانات مشتركة للشركة بعد.');
