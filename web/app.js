@@ -118,6 +118,7 @@ window.stockProLogin=async e=>{
  finally{b.disabled=false;b.textContent='تسجيل الدخول'}
 };
 $('loginForm').addEventListener('submit',window.stockProLogin);
+window.__stockproLoginReady=true;
 $('logoutButton').onclick=async()=>{if(realtime)await supabase.removeChannel(realtime);realtime=null;await supabase.auth.signOut();user=null;company=null;connect(false);status('authMessage','تم تسجيل الخروج')};
 
 connect(false);
