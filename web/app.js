@@ -105,9 +105,12 @@ async function finishLogin(authUser){
   status('authMessage','تم تسجيل الدخول بنجاح.');
   return true;
  }catch(err){
-  connect(true);
-  status('syncState','تم تسجيل الدخول، لكن تعذر '+stage+': '+(err?.message||String(err)),true);
-  status('authMessage','الحساب مسجل دخوله. المشكلة الآن في تحميل بيانات الشركة وليست في كلمة المرور.',true);
+  // Keep the login panel visible when post-auth loading fails, so the user
+  // never sees the credentials disappear without a clear message.
+  connect(false);
+  $('emailInput').value=user?.email||$('emailInput').value;
+  status('syncState','تعذر '+stage+': '+(err?.message||String(err)),true);
+  status('authMessage','تم التحقق من الحساب، لكن تحميل بيانات الشركة فشل. بيانات الدخول محفوظة؛ راجع رسالة الخطأ أعلاه.',true);
   return false;
  }
 }
@@ -115,7 +118,7 @@ window.stockProLogin=async e=>{
  e.preventDefault();const b=$('loginButton'),email=$('emailInput').value.trim(),password=$('passwordInput').value;
  b.disabled=true;b.textContent='جارٍ التحقق...';status('authMessage','جارٍ الاتصال والتحقق من الحساب...');
  try{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;if(!data?.user)throw Error('لم يتم استرجاع بيانات المستخدم');await finishLogin(data.user)}
- catch(err){user=null;connect(false);status('authMessage','تعذر تسجيل الدخول: '+(err?.message||String(err)),true);$('passwordInput').value=password;}
+ catch(err){user=null;connect(false);$('emailInput').value=email;$('passwordInput').value=password;status('authMessage','تعذر تسجيل الدخول: '+(err?.message||String(err)),true);}
  finally{b.disabled=false;b.textContent='تسجيل الدخول'}
 };
 $('loginForm').addEventListener('submit',window.stockProLogin);
