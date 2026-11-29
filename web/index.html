@@ -1,64 +1,17 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#102b46"><title>StockPro Business Web</title>
-  <link rel="stylesheet" href="./styles.css?v=items-1">
-</head>
-<body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <div class="brand"><div class="brand-mark">S</div><div><strong>StockPro</strong><small>BUSINESS</small></div></div>
-      <div class="company-label" id="companyLabel">لم يتم تسجيل الدخول</div>
-      <nav>
-        <a class="active" href="#dashboard"><span>▦</span> لوحة المؤشرات</a>
-        <a href="#items"><span>▤</span> إدارة الأصناف</a>
-        <a href="#sites"><span>⌂</span> المواقع</a>
-        <a href="#warehouses"><span>▤</span> المخازن والأرصدة</a>
-        <a href="#transfers"><span>⇄</span> التحويلات</a>
-        <a href="#issues"><span>↓</span> صرف الخامات</a>
-        <a href="#meals"><span>♨</span> تسجيل الوجبات</a>
-        <a href="#movements"><span>◷</span> حركة المخزون</a>
-        <a href="#costs"><span>▥</span> تحليل التكاليف</a>
-        <a href="#reports"><span>▧</span> التقارير وExcel</a>
-        <a href="#settings"><span>⚙</span> الإعدادات</a>
-      </nav>
-      <div class="sidebar-foot">متصل بقاعدة StockPro · قراءة فقط في المرحلة الأولى</div>
-    </aside>
-    <main id="dashboard">
-      <header class="topbar">
-        <div><button class="menu" id="menuBtn" aria-label="القائمة">☰</button><span class="eyebrow">نظرة عامة</span><h1>لوحة المؤشرات</h1></div>
-        <div class="top-actions"><span class="demo-chip" id="connectionBadge">غير متصل</span><button id="langBtn" class="lang">English</button><div class="avatar" id="userAvatar">م</div></div>
-      </header>
-      <section class="welcome"><div><h2>أهلاً بك في StockPro 👋</h2><p>ملخص حركة المخزون وتكاليف المواقع</p></div><div class="date" id="dateLabel"></div></section>
-      <section class="auth-panel panel" id="authPanel">
-        <div class="panel-head"><div><h3>ربط حساب StockPro</h3><p>سجّل الدخول بحساب الكلاود الموجود في تطبيق Android</p></div></div>
-        <form id="loginForm" class="login-form">
-          <label>البريد الإلكتروني<input id="emailInput" type="email" autocomplete="username" required placeholder="name@example.com"></label>
-          <label>كلمة المرور<input id="passwordInput" type="password" autocomplete="current-password" required placeholder="كلمة مرور حسابك"></label>
-          <button type="submit" class="primary" id="loginButton">تسجيل الدخول</button>
-        </form>
-        <p class="auth-message" id="authMessage" role="status">لن يتم تعديل بياناتك؛ المرحلة الحالية للقراءة والتحقق فقط.</p>
-      </section>
-      <section class="account-panel panel hidden" id="accountPanel">
-        <div class="account-row"><div><strong id="accountEmail"></strong><p id="accountInfo">تم تسجيل الدخول</p></div><button class="ghost" id="logoutButton">تسجيل الخروج</button></div>
-        <label class="company-select-label" for="companySelect">الشركة</label><select id="companySelect"></select>
-        <div class="sync-state" id="syncState">جارٍ فحص بيانات الشركة...</div>
-      </section>
-      <section class="kpis">
-        <article class="kpi"><div class="kpi-icon teal">⌂</div><span>المواقع</span><strong id="sitesMetric">—</strong><small>من بيانات الكلاود</small></article>
-        <article class="kpi"><div class="kpi-icon blue">▤</div><span>الأصناف</span><strong id="itemsMetric">—</strong><small>من بيانات الكلاود</small></article>
-        <article class="kpi"><div class="kpi-icon amber">▣</div><span>المخازن</span><strong id="warehousesMetric">—</strong><small>من بيانات الكلاود</small></article>
-        <article class="kpi"><div class="kpi-icon red">◷</div><span>حركات المخزون</span><strong id="movementsMetric">—</strong><small>من بيانات الكلاود</small></article>
-      </section>
-      <section class="panel items-panel" id="items"><div class="panel-head"><div><h3>إدارة الأصناف</h3><p>قراءة وإضافة وتعديل الأصناف من قاعدة البيانات مباشرة حسب الصلاحيات</p></div></div><div class="item-form-grid"><label>كود الصنف<input id="itemCode" placeholder="كود / Barcode"></label><label>اسم الصنف<input id="itemName" required placeholder="اسم الصنف"></label><label>الوحدة<input id="itemUnit" placeholder="كيلو / قطعة / لتر"></label><label>التكلفة<input id="itemCost" type="number" min="0" step="0.01" value="0"></label><label>حد الطلب<input id="itemMinimum" type="number" min="0" step="0.01" value="0"></label><div class="item-form-actions"><button class="primary" id="saveItemBtn">حفظ الصنف</button><button class="ghost" id="cancelItemBtn">إلغاء التعديل</button></div></div><div class="item-toolbar"><input id="itemSearch" placeholder="بحث في الأصناف..."><span id="itemsState" class="sync-state">سجّل الدخول لعرض الأصناف</span></div><div class="table-scroll"><table><thead><tr><th>الكود</th><th>الصنف</th><th>الوحدة</th><th>التكلفة</th><th>حد الطلب</th><th>إجراء</th></tr></thead><tbody id="itemsTable"><tr><td colspan="6" class="empty-cell">لم يتم تحميل الأصناف.</td></tr></tbody></table></div></section>
-      <section class="content-grid">
-        <article class="panel cost-panel"><div class="panel-head"><div><h3>تكلفة الخامات حسب الموقع</h3><p>سيتم عرضها بعد تحميل بيانات التشغيل والتحقق من طريقة احتساب التكلفة</p></div></div><div class="empty-data" id="costChart">لا توجد بيانات سحابية لعرض تحليل التكاليف حتى الآن.</div></article>
-        <article class="panel"><div class="panel-head"><div><h3>ملخص المخزون</h3><p>مؤشرات من بيانات الشركة</p></div></div><div class="stock-summary"><div><span>حالة البيانات</span><strong id="snapshotStatus">غير متصل</strong></div><div><span>رقم نسخة المزامنة</span><strong id="revisionMetric">—</strong></div><div><span>آخر تحديث</span><strong id="updatedMetric">—</strong></div><div><span>وضع الموقع</span><strong>قراءة فقط</strong></div></div></article>
-      </section>
-      <section class="panel table-panel"><div class="panel-head"><div><h3>المواقع المسجلة</h3><p>أسماء المواقع من النسخة المشتركة — عند توفرها</p></div></div><div class="table-scroll"><table><thead><tr><th>الموقع</th><th>اسم العميل</th><th>الوجبات</th><th>ملاحظة</th></tr></thead><tbody id="sitesTable"><tr><td colspan="4" class="empty-cell">سجّل الدخول لتحميل البيانات.</td></tr></tbody></table></div></section>
-      <footer>StockPro Business Web · متصل بقاعدة البيانات · إدارة الأصناف: عرض وإضافة وتعديل</footer>
-    </main>
-  </div>
-  <script type="module" src="./app.js?v=items-1"></script>
-</body></html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102b46"><title>StockPro Business Web</title><link rel="stylesheet" href="./styles.css?v=work-1"></head>
+<body><div class="app-shell"><aside class="sidebar"><div class="brand"><div class="brand-mark">S</div><div><strong>StockPro</strong><small>BUSINESS</small></div></div><div class="company-label" id="companyLabel">لم يتم تسجيل الدخول</div><nav><a class="active" href="#dashboard">▦ لوحة المؤشرات</a><a href="#items">▤ الأصناف</a><a href="#sites">⌂ المواقع</a><a href="#warehouses">▤ المخازن</a><a href="#balances">▣ الأرصدة</a><a href="#meals">♨ الوجبات</a><a href="#expenses">٪ المصروفات</a><a href="#movements">◷ الحركات</a><a href="#costs">▥ التكاليف</a></nav><div class="sidebar-foot">StockPro Web · قاعدة البيانات المشتركة</div></aside>
+<main id="dashboard"><header class="topbar"><div><button class="menu" id="menuBtn">☰</button><span class="eyebrow">نظرة عامة</span><h1>لوحة المؤشرات</h1></div><div class="top-actions"><span class="demo-chip" id="connectionBadge">غير متصل</span><button id="langBtn" class="lang">English</button><div class="avatar" id="userAvatar">م</div></div></header>
+<section class="welcome"><div><h2>أهلاً بك في StockPro 👋</h2><p>متابعة المخزون والتشغيل وتكاليف المواقع</p></div><div class="date" id="dateLabel"></div></section>
+<section class="auth-panel panel" id="authPanel"><div class="panel-head"><div><h3>تسجيل دخول StockPro</h3><p>استخدم حساب الكلاود الموجود في تطبيق Android</p></div></div><form id="loginForm" class="login-form"><label>البريد الإلكتروني<input id="emailInput" type="email" autocomplete="username" required></label><label>كلمة المرور<input id="passwordInput" type="password" autocomplete="current-password" required></label><button type="submit" class="primary" id="loginButton">تسجيل الدخول</button></form><p id="authMessage" class="auth-message"></p></section>
+<section class="account-panel panel hidden" id="accountPanel"><div class="account-row"><div><strong id="accountEmail"></strong><p>تم تسجيل الدخول</p></div><button class="ghost" id="logoutButton">تسجيل الخروج</button></div><label for="companySelect">الشركة</label><select id="companySelect"></select><div id="syncState" class="sync-state">جارٍ تحميل البيانات</div></section>
+<section class="kpis"><article class="kpi"><span>المواقع</span><strong id="sitesMetric">—</strong><small>المواقع المسجلة</small></article><article class="kpi"><span>الأصناف</span><strong id="itemsMetric">—</strong><small>الأصناف النشطة</small></article><article class="kpi"><span>المخازن</span><strong id="warehousesMetric">—</strong><small>المخازن</small></article><article class="kpi"><span>حركات المخزون</span><strong id="movementsMetric">—</strong><small>الحركات المسجلة</small></article></section>
+<section class="panel module" id="items"><div class="panel-head"><div><h3>إدارة الأصناف</h3><p>إضافة وتعديل وأرشفة الأصناف</p></div></div><form id="itemForm" class="module-form"><input type="hidden" id="itemId"><label>كود الصنف<input id="itemCode" placeholder="كود / Barcode"></label><label>اسم الصنف<input id="itemName" required></label><label>الوحدة<input id="itemUnit" placeholder="كيلو / قطعة / لتر"></label><label>التكلفة<input id="itemCost" type="number" min="0" step="0.01" value="0"></label><label>حد الطلب<input id="itemMinimum" type="number" min="0" step="0.01" value="0"></label><div class="form-actions"><button class="primary" type="submit">حفظ الصنف</button><button class="ghost" type="button" id="itemCancel">مسح الحقول</button></div></form><div class="item-toolbar"><input id="itemSearch" placeholder="بحث بالكود أو الاسم"><span id="itemsState" class="sync-state"></span></div><div class="table-scroll"><table><thead><tr><th>الكود</th><th>الصنف</th><th>الوحدة</th><th>التكلفة</th><th>حد الطلب</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="itemsTable"></tbody></table></div></section>
+<section class="panel module" id="sites"><div class="panel-head"><div><h3>إدارة المواقع</h3><p>بيانات العميل وأسعار الوجبات</p></div></div><form id="siteForm" class="module-form"><input type="hidden" id="siteId"><label>اسم الموقع<input id="siteName" required></label><label>اسم العميل<input id="siteClient"></label><label>سعر الإفطار<input id="siteBreakfast" type="number" min="0" step="0.01" value="0"></label><label>سعر الغداء<input id="siteLunch" type="number" min="0" step="0.01" value="0"></label><label>سعر العشاء<input id="siteDinner" type="number" min="0" step="0.01" value="0"></label><div class="form-actions"><button class="primary" type="submit">حفظ الموقع</button><button class="ghost" type="button" id="siteCancel">مسح الحقول</button></div></form><div class="table-scroll"><table><thead><tr><th>الموقع</th><th>العميل</th><th>أسعار الوجبات</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="sitesRows"></tbody></table></div></section>
+<section class="panel module" id="warehouses"><div class="panel-head"><div><h3>إدارة المخازن</h3><p>مخزن رئيسي أو مخزن موقع</p></div></div><form id="warehouseForm" class="module-form"><input type="hidden" id="warehouseId"><label>اسم المخزن<input id="warehouseName" required></label><label>الموقع (اختياري)<select id="warehouseSite"></select></label><label>مسؤول المخزن<input id="warehouseManager"></label><label class="check-label"><input id="warehouseMain" type="checkbox"> مخزن رئيسي</label><div class="form-actions"><button class="primary" type="submit">حفظ المخزن</button><button class="ghost" type="button" id="warehouseCancel">مسح الحقول</button></div></form><div class="table-scroll"><table><thead><tr><th>المخزن</th><th>الموقع</th><th>المسؤول</th><th>النوع</th><th>إجراء</th></tr></thead><tbody id="warehousesRows"></tbody></table></div></section>
+<section class="panel module" id="balances"><div class="panel-head"><div><h3>أرصدة المخزون</h3><p>عرض الأرصدة الحالية حسب المخزن والصنف</p></div><button class="ghost" id="refreshBtn">تحديث البيانات</button></div><div class="table-scroll"><table><thead><tr><th>المخزن</th><th>الصنف</th><th>الوحدة</th><th>الرصيد</th><th>قيمة تقديرية</th></tr></thead><tbody id="balancesRows"></tbody></table></div></section>
+<section class="panel module" id="meals"><div class="panel-head"><div><h3>تسجيل الوجبات</h3><p>أعداد الوجبات حسب الموقع والتاريخ</p></div></div><form id="mealForm" class="module-form"><label>الموقع<select id="mealSite" required></select></label><label>التاريخ<input id="mealDate" type="date" required></label><label>إفطار<input id="mealBreakfast" type="number" min="0" value="0"></label><label>غداء<input id="mealLunch" type="number" min="0" value="0"></label><label>عشاء<input id="mealDinner" type="number" min="0" value="0"></label><label>وجبات إضافية<input id="mealExtra" type="number" min="0" value="0"></label><div class="form-actions"><button class="primary" type="submit">تسجيل الوجبات</button></div></form><div class="table-scroll"><table><thead><tr><th>التاريخ</th><th>الموقع</th><th>إفطار</th><th>غداء</th><th>عشاء</th><th>إضافي</th><th>الإجمالي</th><th>إجراء</th></tr></thead><tbody id="mealsRows"></tbody></table></div></section>
+<section class="panel module" id="expenses"><div class="panel-head"><div><h3>مصروفات المواقع</h3><p>تسجيل المصروفات المباشرة على المواقع</p></div></div><form id="expenseForm" class="module-form"><label>الموقع<select id="expenseSite"></select></label><label>التاريخ<input id="expenseDate" type="date" required></label><label>البند<input id="expenseCategory" required placeholder="نقل / صيانة / أخرى"></label><label>المبلغ<input id="expenseAmount" type="number" min="0.01" step="0.01" required></label><label>ملاحظات<input id="expenseNote"></label><div class="form-actions"><button class="primary" type="submit">حفظ المصروف</button></div></form><div class="table-scroll"><table><thead><tr><th>التاريخ</th><th>الموقع</th><th>البند</th><th>المبلغ</th><th>ملاحظات</th><th>إجراء</th></tr></thead><tbody id="expensesRows"></tbody></table></div></section>
+<section class="panel module" id="movements"><div class="panel-head"><div><h3>حركة المخزون</h3><p>سجل الحركات؛ الإدخال المباشر غير مفعّل قبل توفير عملية آمنة لحفظ الحركة وتحديث الرصيد معًا.</p></div></div><div class="table-scroll"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>المخزن</th><th>نوع الحركة</th><th>الكمية</th><th>المرجع</th><th>ملاحظات</th></tr></thead><tbody id="movementsRows"></tbody></table></div></section>
+<section class="panel module" id="costs"><div class="panel-head"><div><h3>تكاليف المواقع</h3><p>الصرف من مخزن الموقع يُحتسب تكلفة الموقع؛ التحويل بين المخازن ليس تكلفة استهلاك.</p></div></div><div class="table-scroll"><table><thead><tr><th>الموقع</th><th>إجمالي الوجبات</th><th>مصروفات مسجلة</th></tr></thead><tbody id="costRows"></tbody></table></div></section>
+<footer>StockPro Business Web · العمليات تحفظ مباشرة في قاعدة الشركة مع تطبيق صلاحياتها</footer></main></div><script type="module" src="./app.js?v=work-1"></script></body></html>
