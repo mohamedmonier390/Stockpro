@@ -85,7 +85,7 @@ function fillMovementSelects(){$('movementItem').innerHTML=opt(items.map((x,i)=>
 $('movementForm').onsubmit=async e=>{e.preventDefault();const typ=$('movementType').value,item=items[+$('movementItem').value],source=warehouses[+$('movementSource').value],dest=typ==='تحويل'?warehouses[+$('movementDestination').value]:null,qty=num($('movementQuantity').value);if(!item||!source||qty<=0){status('movementState','حدد الصنف والمخزن وكمية صحيحة.',true);return}if(typ==='تحويل'&&(!dest||dest.name===source.name)){status('movementState','اختار مخزنين مختلفين.',true);return}const sourceStock=num(balances[source.name]?.[item.name]);if(typ!=='إضافة'&&sourceStock<qty){status('movementState','الرصيد غير كافٍ في المصدر. المتاح: '+sourceStock,true);return}const ts=new Date().toISOString(),ref=$('movementReference').value.trim(),note=$('movementNotes').value.trim();if(typ==='إضافة'){balances[source.name]=balances[source.name]||{};balances[source.name][item.name]=sourceStock+qty;movements.unshift({item_name:item.name,type:'استلام',quantity:qty,warehouse_name:source.name,timestamp:ts,reference:ref,notes:note,cost:item.cost})}else if(typ==='صرف'){balances[source.name][item.name]=sourceStock-qty;movements.unshift({item_name:item.name,type:'صرف',quantity:qty,warehouse_name:source.name,timestamp:ts,reference:ref,notes:note,cost:item.cost})}else{balances[source.name][item.name]=sourceStock-qty;balances[dest.name]=balances[dest.name]||{};balances[dest.name][item.name]=num(balances[dest.name][item.name])+qty;movements.unshift({item_name:item.name,type:'تحويل صادر',quantity:qty,warehouse_name:source.name,timestamp:ts,reference:ref,notes:'إلى '+dest.name+(note?' | '+note:''),cost:item.cost},{item_name:item.name,type:'تحويل وارد',quantity:qty,warehouse_name:dest.name,timestamp:ts,reference:ref,notes:'من '+source.name+(note?' | '+note:''),cost:item.cost})}if(await saveSnapshot()){normalize();render();e.target.reset();status('movementState','تم تسجيل الحركة وحفظ الرصيد في النسخة المشتركة');$('destinationWrap').classList.toggle('hidden',$('movementType').value!=='تحويل')}};
 $('refreshBtn').onclick=refresh;
 async function subscribe(){if(!company)return;if(realtime)await supabase.removeChannel(realtime);realtime=supabase.channel('web-snapshot-'+company.id).on('postgres_changes',{event:'*',schema:'public',table:'company_data_snapshots',filter:'company_id=eq.'+company.id},async ev=>{const row=ev.new;if(row?.revision>revision){conflict=true;status('syncState','وصل تحديث من جهاز آخر. اضغط «تحديث البيانات» لمراجعته قبل أي حفظ.',true)}}).subscribe()}
-async function finishLogin(authUser){
+async function finishLogin(authUser,loginPassword=''){
  user=authUser;
  $('accountEmail').textContent=user.email||'';
  $('userAvatar').textContent=(user.email||'S')[0].toUpperCase();
@@ -109,15 +109,17 @@ async function finishLogin(authUser){
   // never sees the credentials disappear without a clear message.
   connect(false);
   $('emailInput').value=user?.email||$('emailInput').value;
-  status('syncState','تعذر '+stage+': '+(err?.message||String(err)),true);
-  status('authMessage','تم التحقق من الحساب، لكن تحميل بيانات الشركة فشل. بيانات الدخول محفوظة؛ راجع رسالة الخطأ أعلاه.',true);
+  if(loginPassword) $('passwordInput').value=loginPassword;
+  const detail='تعذر '+stage+': '+(err?.message||String(err));
+  status('syncState',detail,true);
+  status('authMessage','تم التحقق من الحساب لكن حدث خطأ بعد الدخول: '+detail+'. لم يتم إخفاء شاشة الدخول.',true);
   return false;
  }
 }
 window.stockProLogin=async e=>{
  e.preventDefault();const b=$('loginButton'),email=$('emailInput').value.trim(),password=$('passwordInput').value;
  b.disabled=true;b.textContent='جارٍ التحقق...';status('authMessage','جارٍ الاتصال والتحقق من الحساب...');
- try{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;if(!data?.user)throw Error('لم يتم استرجاع بيانات المستخدم');await finishLogin(data.user)}
+ try{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;if(!data?.user)throw Error('لم يتم استرجاع بيانات المستخدم');await finishLogin(data.user,password)}
  catch(err){user=null;connect(false);$('emailInput').value=email;$('passwordInput').value=password;status('authMessage','تعذر تسجيل الدخول: '+(err?.message||String(err)),true);}
  finally{b.disabled=false;b.textContent='تسجيل الدخول'}
 };
