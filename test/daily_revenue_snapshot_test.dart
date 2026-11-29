@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stockpro/main.dart';
 
@@ -23,7 +25,7 @@ void main() {
     });
 
     test('keeps legacy records readable when no historical prices exist', () {
-      final legacyDay = Day('موقع باء', date, 1, 2, 3, 0);
+      final legacyDay = Day.fromMap({'s': 'موقع باء', 't': date.toIso8601String(), 'b': 1, 'l': 2, 'd': 3, 'e': 0});
       final currentContract = Site('موقع باء', 'عميل', 11, 22, 33);
 
       expect(dayRevenue(legacyDay, currentContract), 11 + 2 * 22 + 3 * 33);
@@ -45,7 +47,7 @@ void main() {
         lunchPrice: 24,
         dinnerPrice: 36.5,
       );
-      final restored = Day.fromMap(day.j());
+      final restored = Day.fromMap(jsonDecode(jsonEncode(day.j())));
       final changedContract = Site('موقع جيم', 'عميل', 99, 99, 99);
 
       expect(restored.id, day.id);
