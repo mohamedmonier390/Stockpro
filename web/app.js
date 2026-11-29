@@ -1,4 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+window.addEventListener('error',e=>{const n=document.getElementById('authMessage');if(n&&!document.body.classList.contains('authenticated'))n.textContent='خطأ في تشغيل صفحة الدخول: '+(e.message||'خطأ JavaScript')});
+window.addEventListener('unhandledrejection',e=>{const n=document.getElementById('authMessage');if(n&&!document.body.classList.contains('authenticated'))n.textContent='تعذر إكمال الاتصال: '+(e.reason?.message||String(e.reason||'خطأ غير معروف'))});
 const supabase=createClient('https://bgebhdsahnlvpqogeovm.supabase.co','sb_publishable_W0QLKxSXWbF6GLFW4R2tfA_O3SEkkdd');
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),num=v=>Number(v||0),today=()=>new Date().toISOString().slice(0,10);
 let user=null,company=null,payload={},revision=0,conflict=false,items=[],sites=[],warehouses=[],balances={},movements=[],meals=[],expenses=[],realtime=null;
@@ -108,7 +110,7 @@ async function finishLogin(authUser){
   return false;
  }
 }
-$('loginForm').onsubmit=async e=>{
+window.stockProLogin=async e=>{
  e.preventDefault();const b=$('loginButton'),email=$('emailInput').value.trim(),password=$('passwordInput').value;
  b.disabled=true;b.textContent='جارٍ التحقق...';status('authMessage','جارٍ الاتصال والتحقق من الحساب...');
  try{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;if(!data?.user)throw Error('لم يتم استرجاع بيانات المستخدم');await finishLogin(data.user)}
