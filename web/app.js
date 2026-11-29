@@ -108,7 +108,7 @@ async function finishLogin(authUser,loginPassword=''){
  }catch(err){
   // Keep the login panel visible when post-auth loading fails, so the user
   // never sees the credentials disappear without a clear message.
-  connect(true);
+  connect(false);
   $('accountEmail').textContent=user?.email||'';
   $('emailInput').value=user?.email||$('emailInput').value;
   if(loginPassword) $('passwordInput').value=loginPassword;
