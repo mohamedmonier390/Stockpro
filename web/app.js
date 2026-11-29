@@ -125,7 +125,7 @@ window.stockProLogin=async e=>{
  catch(err){user=null;connect(false);$('emailInput').value=email;$('passwordInput').value=password;status('authMessage','تعذر تسجيل الدخول: '+(err?.message||String(err)),true);}
  finally{b.disabled=false;b.textContent='تسجيل الدخول'}
 };
-$('loginForm').addEventListener('submit',window.stockProLogin);
+// Login submit is attached once by index.html before app.js loads.
 window.__stockproLoginReady=true;
 $('logoutButton').onclick=async()=>{if(realtime)await supabase.removeChannel(realtime);realtime=null;await supabase.auth.signOut();user=null;company=null;connect(false);status('authMessage','تم تسجيل الخروج')};
 
