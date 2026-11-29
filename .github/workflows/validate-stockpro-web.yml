@@ -24,10 +24,8 @@ jobs:
           test -f web/index.html
           test -f web/styles.css
           test -f web/app.js
-          grep -q 'id="loginForm"' web/index.html
-          grep -q 'id="itemForm"' web/index.html
-          grep -q 'id="siteForm"' web/index.html
-          grep -q 'id="warehouseForm"' web/index.html
-          grep -q 'id="mealForm"' web/index.html
-          grep -q 'id="expenseForm"' web/index.html
-          echo "Web files and expected module forms verified."
+          grep -q 'id="menuBtn"' web/index.html
+          grep -q 'id="langBtn"' web/index.html
+          grep -q 'id="dateLabel"' web/index.html
+          grep -q 'id="chart"' web/index.html
+          echo "Prototype files and expected dashboard elements verified."
