@@ -8,3 +8,25 @@
 .hidden{display:none!important}.auth-panel,.account-panel{margin:16px 0;padding:18px}.login-form{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;margin-top:14px}.login-form label,.company-select-label{font-size:12px;color:var(--muted);display:grid;gap:6px}.login-form input,.account-panel select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text);min-width:0}.primary{background:#0b907b;color:#fff;border:0;border-radius:9px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer}.primary:disabled{opacity:.6}.auth-message,.sync-state{font-size:12px;color:var(--muted);margin:12px 0 0}.error{color:#b64242}.account-row{display:flex;justify-content:space-between;align-items:center;gap:10px}.account-row p{margin:4px 0;color:var(--muted);font-size:12px}.company-select-label{margin-top:12px}.account-panel select{width:100%;margin-top:5px}.connected{background:#e5f5f0;border-color:#b9e3d7;color:#087864}.empty-data{min-height:205px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:25px;font-size:13px}.empty-cell{text-align:center;color:var(--muted);padding:24px!important}.login-form label input{width:100%}@media(max-width:720px){.login-form{grid-template-columns:1fr}.login-form .primary{width:100%}.auth-panel,.account-panel{padding:14px}.account-row{align-items:flex-start}}
 
 .items-panel{margin-top:24px;scroll-margin-top:18px}.item-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.item-form-grid label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:.9rem}.item-form-grid input,.item-toolbar input{width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit}.item-form-actions{display:flex;gap:8px;align-items:end}.item-toolbar{display:flex;align-items:center;gap:12px;margin:18px 0}.item-toolbar input{max-width:320px}.small-action{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:9px;padding:7px 12px;cursor:pointer}.small-action:hover{border-color:var(--accent)}@media(max-width:700px){.item-form-grid{grid-template-columns:1fr 1fr}.item-form-actions{grid-column:1/-1}.item-toolbar{align-items:stretch;flex-direction:column}.item-toolbar input{max-width:none}}
+
+
+/* Operational modules */
+.module{margin-top:22px;scroll-margin-top:18px}
+.module-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0 18px;align-items:end}
+.module-form label{display:flex;flex-direction:column;gap:7px;font-size:14px;color:var(--muted,#8b9aa8)}
+.module-form input,.module-form select,.item-toolbar input,select{min-width:0;border:1px solid var(--line,#384656);border-radius:10px;padding:11px;background:var(--panel,#252c34);color:inherit}
+.form-actions{display:flex;gap:8px;flex-wrap:wrap}
+.check-label{flex-direction:row!important;align-items:center}
+.check-label input{width:auto}
+.small-action{padding:7px 10px;border-radius:8px;border:1px solid #536274;background:transparent;color:inherit;cursor:pointer}
+.small-action.danger{border-color:#a45b61;color:#e4a2a7}
+.item-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.item-toolbar input{flex:1;min-width:190px}
+.sync-state.error,.auth-message.error{color:#f2a2a2}
+.table-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th,td{padding:12px 10px;text-align:right;border-bottom:1px solid var(--line,#384656);white-space:nowrap}
+th{color:var(--muted,#9aa7b5);font-weight:600}
+.empty-cell{padding:24px;text-align:center;color:var(--muted,#9aa7b5)}
+@media(max-width:850px){.module-form{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar.open{z-index:30}.sidebar nav a{display:block}.app-shell{display:block}.sidebar{position:fixed;inset:0 auto 0 0;transform:translateX(-110%);transition:transform .2s;z-index:20;overflow:auto}.sidebar.open{transform:translateX(0)}main{padding:14px}.topbar{gap:10px}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.module-form{grid-template-columns:1fr}.form-actions{width:100%}.form-actions button{flex:1}.kpis{gap:8px}}
