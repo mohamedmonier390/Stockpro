@@ -82,6 +82,35 @@ function fillMovementSelects(){$('movementItem').innerHTML=opt(items.map((x,i)=>
 $('movementForm').onsubmit=async e=>{e.preventDefault();const typ=$('movementType').value,item=items[+$('movementItem').value],source=warehouses[+$('movementSource').value],dest=typ==='تحويل'?warehouses[+$('movementDestination').value]:null,qty=num($('movementQuantity').value);if(!item||!source||qty<=0){status('movementState','حدد الصنف والمخزن وكمية صحيحة.',true);return}if(typ==='تحويل'&&(!dest||dest.name===source.name)){status('movementState','اختار مخزنين مختلفين.',true);return}const sourceStock=num(balances[source.name]?.[item.name]);if(typ!=='إضافة'&&sourceStock<qty){status('movementState','الرصيد غير كافٍ في المصدر. المتاح: '+sourceStock,true);return}const ts=new Date().toISOString(),ref=$('movementReference').value.trim(),note=$('movementNotes').value.trim();if(typ==='إضافة'){balances[source.name]=balances[source.name]||{};balances[source.name][item.name]=sourceStock+qty;movements.unshift({item_name:item.name,type:'استلام',quantity:qty,warehouse_name:source.name,timestamp:ts,reference:ref,notes:note,cost:item.cost})}else if(typ==='صرف'){balances[source.name][item.name]=sourceStock-qty;movements.unshift({item_name:item.name,type:'صرف',quantity:qty,warehouse_name:source.name,timestamp:ts,reference:ref,notes:note,cost:item.cost})}else{balances[source.name][item.name]=sourceStock-qty;balances[dest.name]=balances[dest.name]||{};balances[dest.name][item.name]=num(balances[dest.name][item.name])+qty;movements.unshift({item_name:item.name,type:'تحويل صادر',quantity:qty,warehouse_name:source.name,timestamp:ts,reference:ref,notes:'إلى '+dest.name+(note?' | '+note:''),cost:item.cost},{item_name:item.name,type:'تحويل وارد',quantity:qty,warehouse_name:dest.name,timestamp:ts,reference:ref,notes:'من '+source.name+(note?' | '+note:''),cost:item.cost})}if(await saveSnapshot()){normalize();render();e.target.reset();status('movementState','تم تسجيل الحركة وحفظ الرصيد في النسخة المشتركة');$('destinationWrap').classList.toggle('hidden',$('movementType').value!=='تحويل')}};
 $('refreshBtn').onclick=refresh;
 async function subscribe(){if(!company)return;if(realtime)await supabase.removeChannel(realtime);realtime=supabase.channel('web-snapshot-'+company.id).on('postgres_changes',{event:'*',schema:'public',table:'company_data_snapshots',filter:'company_id=eq.'+company.id},async ev=>{const row=ev.new;if(row?.revision>revision){conflict=true;status('syncState','وصل تحديث من جهاز آخر. اضغط «تحديث البيانات» لمراجعته قبل أي حفظ.',true)}}).subscribe()}
-$('loginForm').onsubmit=async e=>{e.preventDefault();const b=$('loginButton'),email=$('emailInput').value.trim(),password=$('passwordInput').value;b.disabled=true;b.textContent='جارٍ التحقق...';status('authMessage','جارٍ الاتصال والتحقق من الحساب...');let stage='تسجيل الدخول';try{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;if(!data?.user)throw Error('لم يتم استرجاع بيانات المستخدم');user=data.user;connect(true);$('accountEmail').textContent=user.email||email;$('userAvatar').textContent=(user.email||'S')[0].toUpperCase();status('authMessage','تم تسجيل الدخول. جارٍ تحميل بيانات الشركة...');stage='تحميل عضوية الشركة';await loadCompanies();stage='تحميل بيانات الشركة';await loadSnapshot();stage='تشغيل المزامنة اللحظية';try{await subscribe();}catch(re){status('syncState','تم تحميل البيانات لكن المزامنة اللحظية تعذرت: '+(re?.message||re),true)}status('authMessage','تم الدخول بنجاح وتحميل البيانات');}catch(err){status('authMessage','تم تسجيل الدخول، لكن تعذر '+stage+': '+(err?.message||String(err))+' — الحساب ما زال مفتوحًا، لا تعيد إدخال كلمة المرور.',true);if(user){connect(true);$('accountEmail').textContent=user.email||email}else connect(false)}finally{b.disabled=false;b.textContent='تسجيل الدخول'}};$('logoutButton').onclick=async()=>{if(realtime)await supabase.removeChannel(realtime);realtime=null;await supabase.auth.signOut();user=null;company=null;connect(false);status('authMessage','تم تسجيل الخروج')};
+async function finishLogin(authUser){
+ user=authUser;
+ $('accountEmail').textContent=user.email||'';
+ $('userAvatar').textContent=(user.email||'S')[0].toUpperCase();
+ let stage='تحميل عضوية الشركة';
+ try{
+  status('authMessage','تم التحقق من الحساب. جارٍ تحميل بيانات الشركة...');
+  await loadCompanies();
+  stage='تحميل بيانات الشركة';
+  await loadSnapshot();
+  connect(true);
+  stage='تشغيل المزامنة اللحظية';
+  try{await subscribe();status('syncState','تم تحميل البيانات وتشغيل المزامنة اللحظية.')}catch(re){status('syncState','البيانات محمّلة، لكن المزامنة اللحظية تعذرت: '+(re?.message||re),true)}
+  status('authMessage','تم تسجيل الدخول وتحميل بيانات الشركة بنجاح.');
+  return true;
+ }catch(err){
+  connect(false);
+  status('authMessage','تم التحقق من كلمة المرور، لكن تعذر '+stage+': '+(err?.message||String(err))+' . بيانات الدخول لم تُحذف؛ راجع الرسالة ثم أعد المحاولة.',true);
+  return false;
+ }
+}
+$('loginForm').onsubmit=async e=>{
+ e.preventDefault();const b=$('loginButton'),email=$('emailInput').value.trim(),password=$('passwordInput').value;
+ b.disabled=true;b.textContent='جارٍ التحقق...';status('authMessage','جارٍ الاتصال والتحقق من الحساب...');
+ try{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;if(!data?.user)throw Error('لم يتم استرجاع بيانات المستخدم');await finishLogin(data.user)}
+ catch(err){user=null;connect(false);status('authMessage','تعذر تسجيل الدخول: '+(err?.message||String(err)),true)}
+ finally{b.disabled=false;b.textContent='تسجيل الدخول'}
+};
+$('logoutButton').onclick=async()=>{if(realtime)await supabase.removeChannel(realtime);realtime=null;await supabase.auth.signOut();user=null;company=null;connect(false);status('authMessage','تم تسجيل الخروج')};
 
 connect(false);
+(async()=>{try{const {data,error}=await supabase.auth.getSession();if(error)throw error;if(data?.session?.user){$('emailInput').value=data.session.user.email||'';await finishLogin(data.session.user)}}catch(err){connect(false);status('authMessage','تعذر استعادة الجلسة: '+(err?.message||String(err)),true)}})();
