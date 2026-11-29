@@ -1,214 +1,74 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-
-const SUPABASE_URL = 'https://bgebhdsahnlvpqogeovm.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_W0QLKxSXWbF6GLFW4R2tfA_O3SEkkdd';
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
-
-const $ = (id) => document.getElementById(id);
-const sidebar = document.querySelector('.sidebar');
-$('menuBtn').addEventListener('click', () => sidebar.classList.toggle('open'));
-$('dateLabel').textContent = new Intl.DateTimeFormat('ar-EG', {dateStyle:'full'}).format(new Date());
-
-let selectedCompany = null;
-let activeUserId = null;
-let realtimeChannel = null;
-let payloadCache = null;
-let english = false;
-let liveItems = [];
-let editingItemId = null;
-
-function message(el, text, isError=false) {
-  el.textContent = text;
-  el.classList.toggle('error', isError);
+const supabase=createClient('https://bgebhdsahnlvpqogeovm.supabase.co','sb_publishable_W0QLKxSXWbF6GLFW4R2tfA_O3SEkkdd');
+const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), num=v=>Number(v||0), dateToday=()=>new Date().toISOString().slice(0,10);
+let company=null,user=null,channel=null,items=[],sites=[],warehouses=[],balances=[],movements=[],meals=[],expenses=[];
+$('dateLabel').textContent=new Intl.DateTimeFormat('ar-EG',{dateStyle:'full'}).format(new Date());
+$('mealDate').value=dateToday();$('expenseDate').value=dateToday();
+$('menuBtn').onclick=()=>document.querySelector('.sidebar').classList.toggle('open');
+function status(id,msg,error=false){$(id).textContent=msg;$(id).classList.toggle('error',error)}
+function connected(v){$('authPanel').classList.toggle('hidden',v);$('accountPanel').classList.toggle('hidden',!v);$('connectionBadge').textContent=v?'متصل بالكلاود':'غير متصل';$('connectionBadge').classList.toggle('connected',v)}
+function opt(list,label='اختر...'){return '<option value="">'+label+'</option>'+list.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')}
+function showError(e){return e?.message||String(e)}
+async function loadCompany(){
+ const {data:m,error}=await supabase.from('company_members').select('company_id,role').order('company_id');
+ if(error)throw error;if(!m?.length)throw Error('الحساب غير مربوط بشركة.');
+ const ids=[...new Set(m.map(x=>x.company_id))],{data:c,error:ce}=await supabase.from('companies').select('id,name').in('id',ids);
+ if(ce)throw ce;
+ const cs=m.map(x=>({id:x.company_id,name:c?.find(y=>y.id===x.company_id)?.name||'StockPro',role:x.role}));
+ $('companySelect').innerHTML=cs.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' — '+esc(x.role)+'</option>').join('');
+ company=cs[0];$('companyLabel').textContent=company.name;
+ $('companySelect').onchange=async()=>{company=cs.find(x=>x.id===$('companySelect').value);$('companyLabel').textContent=company.name;await refreshAll()};
 }
-function setConnected(connected) {
-  $('authPanel').classList.toggle('hidden', connected);
-  $('accountPanel').classList.toggle('hidden', !connected);
-  $('connectionBadge').textContent = connected ? 'متصل بالكلاود' : 'غير متصل';
-  $('connectionBadge').classList.toggle('connected', connected);
+async function refreshAll(){
+ if(!company)return;
+ status('syncState','جارٍ تحميل البيانات...');
+ const tasks=[
+ supabase.from('inventory_items').select('*').eq('company_id',company.id).order('name'),
+ supabase.from('sites').select('*').eq('company_id',company.id).order('name'),
+ supabase.from('warehouses').select('*').eq('company_id',company.id).order('name'),
+ supabase.from('stock_balances').select('*').eq('company_id',company.id),
+ supabase.from('stock_movements').select('*').eq('company_id',company.id).order('occurred_at',{ascending:false}).limit(300),
+ supabase.from('meal_records').select('*').eq('company_id',company.id).order('service_date',{ascending:false}).limit(300),
+ supabase.from('expenses').select('*').eq('company_id',company.id).order('expense_date',{ascending:false}).limit(300)
+ ];
+ const results=await Promise.all(tasks);const names=['الأصناف','المواقع','المخازن','الأرصدة','الحركات','الوجبات','المصروفات'];
+ for(let i=0;i<results.length;i++)if(results[i].error)console.warn(names[i],results[i].error);
+ [items,sites,warehouses,balances,movements,meals,expenses]=results.map(r=>r.data||[]);
+ renderAll();
+ status('syncState','تم تحديث البيانات ('+new Date().toLocaleTimeString('ar-EG')+').'+results.filter(r=>r.error).map((r,i)=>r.error?names[i]+': '+r.error.message:'').filter(Boolean).join(' | '),results.some(r=>r.error));
 }
-function parseValue(value) {
-  if (typeof value === 'string') {
-    try { return JSON.parse(value); } catch { return value; }
-  }
-  return value;
-}
-function arr(payload, key) {
-  const value = parseValue(payload?.[key]);
-  return Array.isArray(value) ? value : [];
-}
-function showNoSnapshot() {
-  payloadCache = null;
-  ['sitesMetric','itemsMetric','warehousesMetric','movementsMetric'].forEach(id => $(id).textContent='—');
-  $('revisionMetric').textContent='—';
-  $('updatedMetric').textContent='—';
-  $('snapshotStatus').textContent='لا توجد نسخة مشتركة';
-  $('sitesTable').innerHTML='<tr><td colspan="4" class="empty-cell">لا توجد نسخة مشتركة على السيرفر. افتح تطبيق Android وتأكد من تفعيل مزامنة الشركة، ثم أعد تحميل الصفحة.</td></tr>';
-  $('costChart').textContent='بيانات الشركة المشتركة لم يتم رفعها بعد. تحليل التكلفة سيظهر بعد المزامنة ومراجعة الحركات.';
-}
-function renderSnapshot(row) {
-  const payload = row?.payload;
-  if (!payload || payload.app !== 'StockPro' || Number(payload.schema) !== 1) {
-    showNoSnapshot();
-    return;
-  }
-  payloadCache = payload;
-  const sites=arr(payload,'sites'), items=arr(payload,'items'), warehouses=arr(payload,'warehouses'), movements=arr(payload,'movements');
-  $('sitesMetric').textContent=sites.length.toLocaleString('ar-EG');
-  $('itemsMetric').textContent=items.length.toLocaleString('ar-EG');
-  $('warehousesMetric').textContent=warehouses.length.toLocaleString('ar-EG');
-  $('movementsMetric').textContent=movements.length.toLocaleString('ar-EG');
-  $('revisionMetric').textContent=String(row.revision ?? '—');
-  $('updatedMetric').textContent=row.updated_at ? new Date(row.updated_at).toLocaleString('ar-EG') : '—';
-  $('snapshotStatus').textContent='تم تحميل البيانات';
-  $('sitesTable').innerHTML=sites.length ? sites.map(site=> {
-    const meals=arr(payload,'days').filter(d=>d.s===site.n).reduce((sum,d)=>sum+(Number(d.b)||0)+(Number(d.l)||0)+(Number(d.d)||0)+(Number(d.e)||0),0);
-    return '<tr><td>'+escapeHtml(site.n||'—')+'</td><td>'+escapeHtml(site.c||'—')+'</td><td>'+meals.toLocaleString('ar-EG')+'</td><td>بيانات سحابية</td></tr>';
-  }).join('') : '<tr><td colspan="4" class="empty-cell">لا توجد مواقع مسجلة في النسخة المشتركة.</td></tr>';
-  $('costChart').textContent='تم تحميل بيانات الشركة. تحليل التكلفة التفصيلي سيُفعّل بعد مراجعة قواعد الصرف والتحويلات والتكلفة التاريخية.';
-}
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-async function loadCompanySnapshot() {
-  if (!selectedCompany) return;
-  message($('syncState'),'جارٍ تحميل النسخة المشتركة...');
-  const {data,error}=await supabase.from('company_data_snapshots').select('company_id,payload,revision,updated_at,updated_by').eq('company_id',selectedCompany.company_id).limit(1);
-  if (error) {
-    showNoSnapshot();
-    message($('syncState'),'تعذر قراءة بيانات الشركة: '+error.message,true);
-    return;
-  }
-  const row=Array.isArray(data)&&data.length?data[0]:null;
-  if (!row) {
-    showNoSnapshot();
-    message($('syncState'),'لا توجد نتيجة للنسخة المشتركة. Company ID: '+selectedCompany.company_id+' | نتيجة الاستعلام: '+(Array.isArray(data)?data.length:'غير قائمة'));
-  } else {
-    renderSnapshot(row);
-    message($('syncState'),'تم تحميل النسخة المشتركة رقم '+row.revision+' بنجاح.');
-  }
-}
-async function attachRealtime() {
-  if (realtimeChannel) await supabase.removeChannel(realtimeChannel);
-  if (!selectedCompany) return;
-  realtimeChannel=supabase.channel('web-company-'+selectedCompany.company_id)
-    .on('postgres_changes',{event:'*',schema:'public',table:'company_data_snapshots',filter:'company_id=eq.'+selectedCompany.company_id},()=>loadCompanySnapshot())
-    .subscribe(status=> {
-      if(status==='SUBSCRIBED') message($('syncState'),'الاتصال اللحظي مفعّل. '+$('syncState').textContent);
-    });
-}
-async function loadCompanies() {
-  // Use existing RLS-protected tables instead of an RPC that isn't deployed.
-  const {data:members,error:memberError}=await supabase
-    .from('company_members')
-    .select('company_id,role')
-    .order('company_id');
-  if(memberError) throw memberError;
-  if(!members?.length) throw new Error('هذا الحساب غير مرتبط بأي شركة StockPro (لا توجد عضوية ظاهرة بصلاحيات الحساب).');
-  const ids=[...new Set(members.map(m=>m.company_id))];
-  const {data:companies,error:companyError}=await supabase
-    .from('companies')
-    .select('id,name')
-    .in('id',ids);
-  if(companyError) throw companyError;
-  const data=members.map(m=>{
-    const company=companies?.find(c=>c.id===m.company_id);
-    return {company_id:m.company_id,company_name:company?.name||'StockPro',member_role:m.role};
-  });
-  const select=$('companySelect');
-  select.innerHTML=data.map(c=>'<option value="'+escapeHtml(c.company_id)+'">'+escapeHtml(c.company_name)+' — '+escapeHtml(c.member_role)+'</option>').join('');
-  selectedCompany=data[0];
-  $('companyLabel').textContent=data[0].company_name;
-  select.onchange=async()=>{
-    selectedCompany=data.find(c=>c.company_id===select.value);
-    $('companyLabel').textContent=selectedCompany?.company_name||'StockPro';
-    await loadCompanySnapshot();
-    await loadItems();
-    await attachRealtime();
-  };
-}
-async function afterLogin(user) {
-  if (activeUserId === user.id) return;
-  activeUserId = user.id;
-  setConnected(true);
-  $('accountEmail').textContent=user.email||'حساب StockPro';
-  $('userAvatar').textContent=(user.email||'S').slice(0,1).toUpperCase();
-  try {
-    await loadCompanies();
-    await loadCompanySnapshot();
-    await loadItems();
-    await attachRealtime();
-  } catch(error) {
-    message($('syncState'),error.message||String(error),true);
-    showNoSnapshot();
-  }
-}
-
-async function loadItems() {
-  if(!selectedCompany) return;
-  message($('itemsState'),'جارٍ تحميل الأصناف...');
-  const {data,error}=await supabase.from('inventory_items').select('id,company_id,code,name,unit,cost,minimum_stock,archived').eq('company_id',selectedCompany.company_id).order('name');
-  if(error){liveItems=[];renderItems();message($('itemsState'),'تعذر تحميل الأصناف: '+error.message,true);return;}
-  liveItems=data||[];renderItems();message($('itemsState'),'تم تحميل '+liveItems.length+' صنف.');
-}
+function renderAll(){renderItems();renderSites();renderWarehouses();renderBalances();renderMeals();renderExpenses();renderMovements();renderCosts();$('sitesMetric').textContent=sites.filter(x=>!x.archived).length;$('itemsMetric').textContent=items.filter(x=>!x.archived).length;$('warehousesMetric').textContent=warehouses.length;$('movementsMetric').textContent=movements.length}
 function renderItems(){
-  const q=($('itemSearch')?.value||'').trim().toLowerCase();
-  const rows=liveItems.filter(x=>[x.code,x.name,x.unit].some(v=>String(v||'').toLowerCase().includes(q)));
-  $('itemsTable').innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeHtml(x.code||'')+'</td><td>'+escapeHtml(x.name||'')+'</td><td>'+escapeHtml(x.unit||'')+'</td><td>'+Number(x.cost||0).toLocaleString('ar-EG')+'</td><td>'+Number(x.minimum_stock||0).toLocaleString('ar-EG')+'</td><td><button class="small-action" data-edit-item="'+x.id+'">تعديل</button></td></tr>').join(''):'<tr><td colspan="6" class="empty-cell">لا توجد أصناف مطابقة.</td></tr>';
-  document.querySelectorAll('[data-edit-item]').forEach(btn=>btn.onclick=()=>beginItemEdit(btn.dataset.editItem));
+ const q=$('itemSearch').value.toLowerCase().trim(),list=items.filter(x=>!x.archived&&[x.code,x.name,x.unit].some(v=>String(v||'').toLowerCase().includes(q)));
+ $('itemsTable').innerHTML=list.length?list.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.unit)+'</td><td>'+num(x.cost).toLocaleString('ar-EG')+'</td><td>'+num(x.minimum_stock).toLocaleString('ar-EG')+'</td><td>نشط</td><td><button class="small-action" data-item-edit="'+x.id+'">تعديل</button> <button class="small-action danger" data-item-archive="'+x.id+'">أرشفة</button></td></tr>').join(''):'<tr><td colspan="7" class="empty-cell">لا توجد أصناف.</td></tr>';
+ document.querySelectorAll('[data-item-edit]').forEach(b=>b.onclick=()=>{let x=items.find(a=>a.id===b.dataset.itemEdit);$('itemId').value=x.id;$('itemCode').value=x.code||'';$('itemName').value=x.name||'';$('itemUnit').value=x.unit||'';$('itemCost').value=x.cost??0;$('itemMinimum').value=x.minimum_stock??0;$('items').scrollIntoView({behavior:'smooth'});});
+ document.querySelectorAll('[data-item-archive]').forEach(b=>b.onclick=async()=>{if(!confirm('أرشفة الصنف؟ سيظل محفوظًا في الحركات السابقة.'))return;const {error}=await supabase.from('inventory_items').update({archived:true}).eq('id',b.dataset.itemArchive).eq('company_id',company.id);if(error)status('itemsState',error.message,true);else{status('itemsState','تمت الأرشفة');await refreshAll()}});
 }
-function resetItemForm(){
-  editingItemId=null;$('itemCode').value='';$('itemName').value='';$('itemUnit').value='';$('itemCost').value='0';$('itemMinimum').value='0';$('saveItemBtn').textContent='حفظ الصنف';
+$('itemForm').onsubmit=async e=>{e.preventDefault();const id=$('itemId').value,record={company_id:company.id,code:$('itemCode').value.trim()||null,name:$('itemName').value.trim(),unit:$('itemUnit').value.trim(),cost:num($('itemCost').value),minimum_stock:num($('itemMinimum').value),archived:false};const {error}=id?await supabase.from('inventory_items').update(record).eq('id',id).eq('company_id',company.id):await supabase.from('inventory_items').insert(record);if(error){status('itemsState','فشل الحفظ: '+error.message,true);return}e.target.reset();$('itemId').value='';$('itemCost').value='0';$('itemMinimum').value='0';status('itemsState','تم الحفظ');await refreshAll()};
+$('itemCancel').onclick=()=>{$('itemForm').reset();$('itemId').value='';$('itemCost').value='0';$('itemMinimum').value='0'};$('itemSearch').oninput=renderItems;
+function renderSites(){
+ const active=sites.filter(x=>!x.archived);$('siteRowsDummy')?.remove();
+ $('sitesRows').innerHTML=sites.length?sites.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+esc(s.client_name||'—')+'</td><td>إفطار '+num(s.breakfast_price)+' / غداء '+num(s.lunch_price)+' / عشاء '+num(s.dinner_price)+'</td><td>'+(s.archived?'مؤرشف':'نشط')+'</td><td>'+(s.archived?'—':'<button class="small-action" data-site-edit="'+s.id+'">تعديل</button> <button class="small-action danger" data-site-archive="'+s.id+'">أرشفة</button>')+'</td></tr>').join(''):'<tr><td colspan="5">لا توجد مواقع</td></tr>';
+ const options=opt(active);$('warehouseSite').innerHTML=options;$('mealSite').innerHTML=options;$('expenseSite').innerHTML='<option value="">مصروف عام (بدون موقع)</option>'+active.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
+ document.querySelectorAll('[data-site-edit]').forEach(b=>b.onclick=()=>{const s=sites.find(x=>x.id===b.dataset.siteEdit);$('siteId').value=s.id;$('siteName').value=s.name;$('siteClient').value=s.client_name||'';$('siteBreakfast').value=s.breakfast_price||0;$('siteLunch').value=s.lunch_price||0;$('siteDinner').value=s.dinner_price||0;$('sites').scrollIntoView({behavior:'smooth'})});
+ document.querySelectorAll('[data-site-archive]').forEach(b=>b.onclick=async()=>{if(!confirm('أرشفة الموقع؟'))return;const {error}=await supabase.from('sites').update({archived:true}).eq('id',b.dataset.siteArchive).eq('company_id',company.id);if(error)alert(error.message);else await refreshAll()});
 }
-function beginItemEdit(id){
-  const item=liveItems.find(x=>x.id===id);if(!item)return;
-  editingItemId=id;$('itemCode').value=item.code||'';$('itemName').value=item.name||'';$('itemUnit').value=item.unit||'';$('itemCost').value=item.cost??0;$('itemMinimum').value=item.minimum_stock??0;$('saveItemBtn').textContent='حفظ التعديلات';
-  $('items').scrollIntoView({behavior:'smooth',block:'start'});
+$('siteForm').onsubmit=async e=>{e.preventDefault();const id=$('siteId').value,record={company_id:company.id,name:$('siteName').value.trim(),client_name:$('siteClient').value.trim(),breakfast_price:num($('siteBreakfast').value),lunch_price:num($('siteLunch').value),dinner_price:num($('siteDinner').value),archived:false};const {error}=id?await supabase.from('sites').update(record).eq('id',id).eq('company_id',company.id):await supabase.from('sites').insert(record);if(error){alert('تعذر حفظ الموقع: '+error.message);return}e.target.reset();$('siteId').value='';['siteBreakfast','siteLunch','siteDinner'].forEach(x=>$(x).value=0);await refreshAll()};$('siteCancel').onclick=()=>{$('siteForm').reset();$('siteId').value=''};
+function renderWarehouses(){
+ $('warehousesRows').innerHTML=warehouses.length?warehouses.map(w=>'<tr><td>'+esc(w.name)+'</td><td>'+esc(sites.find(s=>s.id===w.site_id)?.name||'—')+'</td><td>'+esc(w.manager_name||'—')+'</td><td>'+(w.is_main?'رئيسي':'فرعي')+'</td><td><button class="small-action" data-wh-edit="'+w.id+'">تعديل</button> <button class="small-action danger" data-wh-del="'+w.id+'">حذف</button></td></tr>').join(''):'<tr><td colspan="5">لا توجد مخازن</td></tr>';
+ document.querySelectorAll('[data-wh-edit]').forEach(b=>b.onclick=()=>{const w=warehouses.find(x=>x.id===b.dataset.whEdit);$('warehouseId').value=w.id;$('warehouseName').value=w.name;$('warehouseSite').value=w.site_id||'';$('warehouseManager').value=w.manager_name||'';$('warehouseMain').checked=!!w.is_main;$('warehouses').scrollIntoView({behavior:'smooth'})});
+ document.querySelectorAll('[data-wh-del]').forEach(b=>b.onclick=async()=>{if(!confirm('حذف المخزن؟ لا يمكن حذفه إذا كان مرتبطًا بحركات أو أرصدة.'))return;const {error}=await supabase.from('warehouses').delete().eq('id',b.dataset.whDel).eq('company_id',company.id);if(error)alert(error.message);else await refreshAll()});
 }
-$('itemSearch').addEventListener('input',renderItems);
-$('cancelItemBtn').addEventListener('click',resetItemForm);
-$('saveItemBtn').addEventListener('click',async()=>{
-  if(!selectedCompany){message($('itemsState'),'سجّل الدخول أولاً.',true);return;}
-  const name=$('itemName').value.trim();if(!name){message($('itemsState'),'اسم الصنف مطلوب.',true);return;}
-  const cost=Number($('itemCost').value||0),minimum_stock=Number($('itemMinimum').value||0);
-  if(cost<0||minimum_stock<0){message($('itemsState'),'القيم لا يمكن أن تكون سالبة.',true);return;}
-  const record={company_id:selectedCompany.company_id,code:$('itemCode').value.trim(),name,unit:$('itemUnit').value.trim(),cost,minimum_stock};
-  const button=$('saveItemBtn');button.disabled=true;message($('itemsState'),'جارٍ الحفظ...');
-  const result=editingItemId?await supabase.from('inventory_items').update(record).eq('id',editingItemId).eq('company_id',selectedCompany.company_id):await supabase.from('inventory_items').insert(record);
-  button.disabled=false;
-  if(result.error){message($('itemsState'),'فشل الحفظ (قد تكون الصلاحية غير متاحة): '+result.error.message,true);return;}
-  resetItemForm();await loadItems();message($('itemsState'),'تم الحفظ بنجاح.');
-});
-
-$('loginForm').addEventListener('submit',async event=>{
-  event.preventDefault();
-  const button=$('loginButton');
-  button.disabled=true;button.textContent='جارٍ تسجيل الدخول...';
-  message($('authMessage'),'جارٍ التحقق من الحساب...');
-  const {data,error}=await supabase.auth.signInWithPassword({email:$('emailInput').value.trim(),password:$('passwordInput').value});
-  button.disabled=false;button.textContent='تسجيل الدخول';
-  if(error){message($('authMessage'),error.message,true);return;}
-  message($('authMessage'),'تم تسجيل الدخول.');
-  await afterLogin(data.user);
-});
-$('logoutButton').addEventListener('click',async()=>{
-  if(realtimeChannel){await supabase.removeChannel(realtimeChannel);realtimeChannel=null;}
-  await supabase.auth.signOut();
-  selectedCompany=null;activeUserId=null;showNoSnapshot();setConnected(false);
-  $('companyLabel').textContent='لم يتم تسجيل الدخول';
-  message($('authMessage'),'تم تسجيل الخروج.');
-});
-supabase.auth.onAuthStateChange((event)=>{
-  if(event==='SIGNED_OUT'){activeUserId=null;selectedCompany=null;setConnected(false);}
-});
-// Start with an explicit login screen. Clear any saved browser session so the user is prompted to authenticate.
-await supabase.auth.signOut({scope:'local'}).catch(()=>{});
-setConnected(false);
-
-$('langBtn').addEventListener('click',()=>{
-  english=!english;
-  document.documentElement.lang=english?'en':'ar';
-  document.documentElement.dir=english?'ltr':'rtl';
-  $('langBtn').textContent=english?'العربية':'English';
-  // Full translation is intentionally deferred; language toggle remains a visual prototype.
-});
+$('warehouseForm').onsubmit=async e=>{e.preventDefault();const id=$('warehouseId').value,record={company_id:company.id,name:$('warehouseName').value.trim(),site_id:$('warehouseSite').value||null,manager_name:$('warehouseManager').value.trim(),is_main:$('warehouseMain').checked};const {error}=id?await supabase.from('warehouses').update(record).eq('id',id).eq('company_id',company.id):await supabase.from('warehouses').insert(record);if(error){alert('تعذر حفظ المخزن: '+error.message);return}e.target.reset();$('warehouseId').value='';await refreshAll()};$('warehouseCancel').onclick=()=>{$('warehouseForm').reset();$('warehouseId').value=''};
+function renderBalances(){const rows=balances.map(b=>{const w=warehouses.find(x=>x.id===b.warehouse_id),i=items.find(x=>x.id===b.item_id);return '<tr><td>'+esc(w?.name||'مخزن')+'</td><td>'+esc(i?.name||'صنف')+'</td><td>'+esc(i?.unit||'')+'</td><td>'+num(b.quantity).toLocaleString('ar-EG')+'</td><td>'+ (num(b.quantity)*num(i?.cost)).toLocaleString('ar-EG')+'</td></tr>'});$('balancesRows').innerHTML=rows.length?rows.join(''):'<tr><td colspan="5">لا توجد أرصدة مسجلة</td></tr>'}
+function renderMeals(){$('mealsRows').innerHTML=meals.map(m=>{const s=sites.find(x=>x.id===m.site_id),total=num(m.breakfast)+num(m.lunch)+num(m.dinner)+num(m.extra_meals);return '<tr><td>'+esc(m.service_date)+'</td><td>'+esc(s?.name||'—')+'</td><td>'+num(m.breakfast)+'</td><td>'+num(m.lunch)+'</td><td>'+num(m.dinner)+'</td><td>'+num(m.extra_meals)+'</td><td>'+total+'</td><td><button class="small-action danger" data-meal-del="'+m.id+'">حذف</button></td></tr>'}).join('')||'<tr><td colspan="8">لا توجد وجبات مسجلة</td></tr>';document.querySelectorAll('[data-meal-del]').forEach(b=>b.onclick=async()=>{if(!confirm('حذف سجل الوجبات؟'))return;const {error}=await supabase.from('meal_records').delete().eq('id',b.dataset.mealDel).eq('company_id',company.id);if(error)alert(error.message);else await refreshAll()})}
+$('mealForm').onsubmit=async e=>{e.preventDefault();const rec={company_id:company.id,site_id:$('mealSite').value,service_date:$('mealDate').value,breakfast:num($('mealBreakfast').value),lunch:num($('mealLunch').value),dinner:num($('mealDinner').value),extra_meals:num($('mealExtra').value),created_by:user.id};const {error}=await supabase.from('meal_records').insert(rec);if(error){alert('تعذر تسجيل الوجبات: '+error.message);return}e.target.reset();$('mealDate').value=dateToday();await refreshAll()};
+function renderExpenses(){$('expensesRows').innerHTML=expenses.map(x=>'<tr><td>'+esc(x.expense_date)+'</td><td>'+esc(sites.find(s=>s.id===x.site_id)?.name||'عام')+'</td><td>'+esc(x.category)+'</td><td>'+num(x.amount).toLocaleString('ar-EG')+'</td><td>'+esc(x.note||'')+'</td><td><button class="small-action" data-exp-edit="'+x.id+'">تعديل</button> <button class="small-action danger" data-exp-del="'+x.id+'">حذف</button></td></tr>').join('')||'<tr><td colspan="6">لا توجد مصروفات</td></tr>';document.querySelectorAll('[data-exp-del]').forEach(b=>b.onclick=async()=>{if(!confirm('حذف المصروف؟'))return;const {error}=await supabase.from('expenses').delete().eq('id',b.dataset.expDel).eq('company_id',company.id);if(error)alert(error.message);else await refreshAll()});document.querySelectorAll('[data-exp-edit]').forEach(b=>b.onclick=()=>{const x=expenses.find(a=>a.id===b.dataset.expEdit);$('expenseSite').value=x.site_id||'';$('expenseDate').value=x.expense_date;$('expenseCategory').value=x.category;$('expenseAmount').value=x.amount;$('expenseNote').value=x.note||'';$('expenseForm').dataset.editId=x.id})}
+$('expenseForm').onsubmit=async e=>{e.preventDefault();const id=e.target.dataset.editId,rec={company_id:company.id,site_id:$('expenseSite').value||null,expense_date:$('expenseDate').value,category:$('expenseCategory').value.trim(),amount:num($('expenseAmount').value),note:$('expenseNote').value.trim(),created_by:user.id};const {error}=id?await supabase.from('expenses').update(rec).eq('id',id).eq('company_id',company.id):await supabase.from('expenses').insert(rec);if(error){alert('تعذر حفظ المصروف: '+error.message);return}delete e.target.dataset.editId;e.target.reset();$('expenseDate').value=dateToday();await refreshAll()};
+function renderMovements(){$('movementsRows').innerHTML=movements.map(m=>'<tr><td>'+esc(new Date(m.occurred_at).toLocaleString('ar-EG'))+'</td><td>'+esc(items.find(i=>i.id===m.item_id)?.name||'—')+'</td><td>'+esc(warehouses.find(w=>w.id===m.warehouse_id)?.name||'—')+'</td><td>'+esc(m.movement_type)+'</td><td>'+num(m.quantity).toLocaleString('ar-EG')+'</td><td>'+esc(m.reference||'')+'</td><td>'+esc(m.notes||'')+'</td></tr>').join('')||'<tr><td colspan="7">لا توجد حركات</td></tr>'}
+function renderCosts(){const out=sites.filter(s=>!s.archived).map(s=>{const m=meals.filter(x=>x.site_id===s.id),mealCount=m.reduce((a,x)=>a+num(x.breakfast)+num(x.lunch)+num(x.dinner)+num(x.extra_meals),0),expenseTotal=expenses.filter(x=>x.site_id===s.id).reduce((a,x)=>a+num(x.amount),0);return '<tr><td>'+esc(s.name)+'</td><td>'+mealCount.toLocaleString('ar-EG')+'</td><td>'+expenseTotal.toLocaleString('ar-EG')+'</td></tr>'});$('costRows').innerHTML=out.join('')||'<tr><td colspan="3">لا توجد بيانات</td></tr>'}
+$('refreshBtn').onclick=refreshAll;
+$('loginForm').onsubmit=async e=>{e.preventDefault();const b=$('loginButton');b.disabled=true;status('authMessage','جارٍ تسجيل الدخول...');const {data,error}=await supabase.auth.signInWithPassword({email:$('emailInput').value.trim(),password:$('passwordInput').value});b.disabled=false;if(error){status('authMessage',error.message,true);return}user=data.user;connected(true);$('accountEmail').textContent=user.email;$('userAvatar').textContent=(user.email||'S')[0].toUpperCase();try{await loadCompany();await refreshAll();if(channel)await supabase.removeChannel(channel);channel=supabase.channel('web-live-'+company.id).on('postgres_changes',{event:'*',schema:'public',table:'inventory_items',filter:'company_id=eq.'+company.id},refreshAll).on('postgres_changes',{event:'*',schema:'public',table:'sites',filter:'company_id=eq.'+company.id},refreshAll).subscribe();}catch(err){status('syncState',showError(err),true)}};
+$('logoutButton').onclick=async()=>{if(channel)await supabase.removeChannel(channel);channel=null;await supabase.auth.signOut();user=null;company=null;connected(false);status('authMessage','تم تسجيل الخروج')};
+$('langBtn').onclick=()=>alert('التعريب يعمل حاليًا. ترجمة الواجهة كاملة ستكون ضمن دفعة لاحقة.');
+connected(false);
