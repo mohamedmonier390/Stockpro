@@ -1,1 +1,156 @@
-const menu=document.querySelector('.sidebar');document.getElementById('menuBtn').addEventListener('click',()=>menu.classList.toggle('open'));document.getElementById('dateLabel').textContent=new Intl.DateTimeFormat('ar-EG',{dateStyle:'full'}).format(new Date());let english=false;document.getElementById('langBtn').addEventListener('click',()=>{english=!english;document.getElementById('langBtn').textContent=english?'العربية':'English';document.documentElement.lang=english?'en':'ar';document.documentElement.dir=english?'ltr':'rtl';document.querySelector('.eyebrow').textContent=english?'Overview':'نظرة عامة';document.querySelector('h1').textContent=english?'Dashboard':'لوحة المؤشرات';document.querySelector('.welcome h2').textContent=english?'Welcome to StockPro':'أهلاً بك في StockPro 👋';document.querySelector('.welcome p').textContent=english?'Inventory and site cost overview':'ملخص حركة المخزون وتكاليف المواقع';});
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL = 'https://bgebhdsahnlvpqogeovm.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_W0QLKxSXWbF6GLFW4R2tfA_O3SEkkdd';
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = (id) => document.getElementById(id);
+const sidebar = document.querySelector('.sidebar');
+$('menuBtn').addEventListener('click', () => sidebar.classList.toggle('open'));
+$('dateLabel').textContent = new Intl.DateTimeFormat('ar-EG', {dateStyle:'full'}).format(new Date());
+
+let selectedCompany = null;
+let realtimeChannel = null;
+let payloadCache = null;
+let english = false;
+
+function message(el, text, isError=false) {
+  el.textContent = text;
+  el.classList.toggle('error', isError);
+}
+function setConnected(connected) {
+  $('authPanel').classList.toggle('hidden', connected);
+  $('accountPanel').classList.toggle('hidden', !connected);
+  $('connectionBadge').textContent = connected ? 'متصل بالكلاود' : 'غير متصل';
+  $('connectionBadge').classList.toggle('connected', connected);
+}
+function parseValue(value) {
+  if (typeof value === 'string') {
+    try { return JSON.parse(value); } catch { return value; }
+  }
+  return value;
+}
+function arr(payload, key) {
+  const value = parseValue(payload?.[key]);
+  return Array.isArray(value) ? value : [];
+}
+function showNoSnapshot() {
+  payloadCache = null;
+  ['sitesMetric','itemsMetric','warehousesMetric','movementsMetric'].forEach(id => $(id).textContent='—');
+  $('revisionMetric').textContent='—';
+  $('updatedMetric').textContent='—';
+  $('snapshotStatus').textContent='لا توجد نسخة مشتركة';
+  $('sitesTable').innerHTML='<tr><td colspan="4" class="empty-cell">لا توجد نسخة مشتركة على السيرفر. افتح تطبيق Android وتأكد من تفعيل مزامنة الشركة، ثم أعد تحميل الصفحة.</td></tr>';
+  $('costChart').textContent='بيانات الشركة المشتركة لم يتم رفعها بعد. تحليل التكلفة سيظهر بعد المزامنة ومراجعة الحركات.';
+}
+function renderSnapshot(row) {
+  const payload = row?.payload;
+  if (!payload || payload.app !== 'StockPro' || Number(payload.schema) !== 1) {
+    showNoSnapshot();
+    return;
+  }
+  payloadCache = payload;
+  const sites=arr(payload,'sites'), items=arr(payload,'items'), warehouses=arr(payload,'warehouses'), movements=arr(payload,'movements');
+  $('sitesMetric').textContent=sites.length.toLocaleString('ar-EG');
+  $('itemsMetric').textContent=items.length.toLocaleString('ar-EG');
+  $('warehousesMetric').textContent=warehouses.length.toLocaleString('ar-EG');
+  $('movementsMetric').textContent=movements.length.toLocaleString('ar-EG');
+  $('revisionMetric').textContent=String(row.revision ?? '—');
+  $('updatedMetric').textContent=row.updated_at ? new Date(row.updated_at).toLocaleString('ar-EG') : '—';
+  $('snapshotStatus').textContent='تم تحميل البيانات';
+  $('sitesTable').innerHTML=sites.length ? sites.map(site=> {
+    const meals=arr(payload,'days').filter(d=>d.s===site.n).reduce((sum,d)=>sum+(Number(d.b)||0)+(Number(d.l)||0)+(Number(d.d)||0)+(Number(d.e)||0),0);
+    return '<tr><td>'+escapeHtml(site.n||'—')+'</td><td>'+escapeHtml(site.c||'—')+'</td><td>'+meals.toLocaleString('ar-EG')+'</td><td>بيانات سحابية</td></tr>';
+  }).join('') : '<tr><td colspan="4" class="empty-cell">لا توجد مواقع مسجلة في النسخة المشتركة.</td></tr>';
+  $('costChart').textContent='تم تحميل بيانات الشركة. تحليل التكلفة التفصيلي سيُفعّل بعد مراجعة قواعد الصرف والتحويلات والتكلفة التاريخية.';
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+async function loadCompanySnapshot() {
+  if (!selectedCompany) return;
+  message($('syncState'),'جارٍ تحميل النسخة المشتركة...');
+  const {data,error}=await supabase.rpc('get_company_snapshot',{target_company:selectedCompany.id});
+  if (error) {
+    showNoSnapshot();
+    message($('syncState'),'تعذر قراءة بيانات الشركة: '+error.message,true);
+    return;
+  }
+  const row=Array.isArray(data)&&data.length?data[0]:null;
+  if (!row) {
+    showNoSnapshot();
+    message($('syncState'),'حسابك متصل، لكن لم يتم رفع نسخة بيانات مشتركة للشركة بعد.');
+  } else {
+    renderSnapshot(row);
+    message($('syncState'),'تم تحميل النسخة المشتركة رقم '+row.revision+' بنجاح.');
+  }
+}
+async function attachRealtime() {
+  if (realtimeChannel) await supabase.removeChannel(realtimeChannel);
+  if (!selectedCompany) return;
+  realtimeChannel=supabase.channel('web-company-'+selectedCompany.id)
+    .on('postgres_changes',{event:'*',schema:'public',table:'company_data_snapshots',filter:'company_id=eq.'+selectedCompany.id},()=>loadCompanySnapshot())
+    .subscribe(status=> {
+      if(status==='SUBSCRIBED') message($('syncState'),'الاتصال اللحظي مفعّل. '+$('syncState').textContent);
+    });
+}
+async function loadCompanies() {
+  const {data,error}=await supabase.rpc('list_my_companies');
+  if(error) throw error;
+  if(!data?.length) throw new Error('هذا الحساب غير مرتبط بأي شركة StockPro.');
+  const select=$('companySelect');
+  select.innerHTML=data.map(c=>'<option value="'+escapeHtml(c.company_id)+'">'+escapeHtml(c.company_name)+' — '+escapeHtml(c.member_role)+'</option>').join('');
+  selectedCompany=data[0];
+  $('companyLabel').textContent=data[0].company_name;
+  select.addEventListener('change',async()=>{
+    selectedCompany=data.find(c=>c.company_id===select.value);
+    $('companyLabel').textContent=selectedCompany?.company_name||'StockPro';
+    await loadCompanySnapshot();
+    await attachRealtime();
+  });
+}
+async function afterLogin(user) {
+  setConnected(true);
+  $('accountEmail').textContent=user.email||'حساب StockPro';
+  $('userAvatar').textContent=(user.email||'S').slice(0,1).toUpperCase();
+  try {
+    await loadCompanies();
+    await loadCompanySnapshot();
+    await attachRealtime();
+  } catch(error) {
+    message($('syncState'),error.message||String(error),true);
+    showNoSnapshot();
+  }
+}
+$('loginForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=$('loginButton');
+  button.disabled=true;button.textContent='جارٍ تسجيل الدخول...';
+  message($('authMessage'),'جارٍ التحقق من الحساب...');
+  const {data,error}=await supabase.auth.signInWithPassword({email:$('emailInput').value.trim(),password:$('passwordInput').value});
+  button.disabled=false;button.textContent='تسجيل الدخول';
+  if(error){message($('authMessage'),error.message,true);return;}
+  message($('authMessage'),'تم تسجيل الدخول.');
+  await afterLogin(data.user);
+});
+$('logoutButton').addEventListener('click',async()=>{
+  if(realtimeChannel){await supabase.removeChannel(realtimeChannel);realtimeChannel=null;}
+  await supabase.auth.signOut();
+  selectedCompany=null;showNoSnapshot();setConnected(false);
+  $('companyLabel').textContent='لم يتم تسجيل الدخول';
+  message($('authMessage'),'تم تسجيل الخروج.');
+});
+supabase.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_OUT'){setConnected(false);return;}
+  if(session?.user && event==='INITIAL_SESSION') afterLogin(session.user);
+});
+const {data:sessionData}=await supabase.auth.getSession();
+if(sessionData.session) await afterLogin(sessionData.session.user);
+
+$('langBtn').addEventListener('click',()=>{
+  english=!english;
+  document.documentElement.lang=english?'en':'ar';
+  document.documentElement.dir=english?'ltr':'rtl';
+  $('langBtn').textContent=english?'العربية':'English';
+  // Full translation is intentionally deferred; language toggle remains a visual prototype.
+});
