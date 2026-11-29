@@ -14,6 +14,8 @@ let activeUserId = null;
 let realtimeChannel = null;
 let payloadCache = null;
 let english = false;
+let liveItems = [];
+let editingItemId = null;
 
 function message(el, text, isError=false) {
   el.textContent = text;
@@ -121,6 +123,7 @@ async function loadCompanies() {
     selectedCompany=data.find(c=>c.company_id===select.value);
     $('companyLabel').textContent=selectedCompany?.company_name||'StockPro';
     await loadCompanySnapshot();
+    await loadItems();
     await attachRealtime();
   };
 }
@@ -133,12 +136,50 @@ async function afterLogin(user) {
   try {
     await loadCompanies();
     await loadCompanySnapshot();
+    await loadItems();
     await attachRealtime();
   } catch(error) {
     message($('syncState'),error.message||String(error),true);
     showNoSnapshot();
   }
 }
+
+async function loadItems() {
+  if(!selectedCompany) return;
+  message($('itemsState'),'جارٍ تحميل الأصناف...');
+  const {data,error}=await supabase.from('inventory_items').select('id,company_id,code,name,unit,cost,minimum_stock,archived').eq('company_id',selectedCompany.company_id).order('name');
+  if(error){liveItems=[];renderItems();message($('itemsState'),'تعذر تحميل الأصناف: '+error.message,true);return;}
+  liveItems=data||[];renderItems();message($('itemsState'),'تم تحميل '+liveItems.length+' صنف.');
+}
+function renderItems(){
+  const q=($('itemSearch')?.value||'').trim().toLowerCase();
+  const rows=liveItems.filter(x=>[x.code,x.name,x.unit].some(v=>String(v||'').toLowerCase().includes(q)));
+  $('itemsTable').innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeHtml(x.code||'')+'</td><td>'+escapeHtml(x.name||'')+'</td><td>'+escapeHtml(x.unit||'')+'</td><td>'+Number(x.cost||0).toLocaleString('ar-EG')+'</td><td>'+Number(x.minimum_stock||0).toLocaleString('ar-EG')+'</td><td><button class="small-action" data-edit-item="'+x.id+'">تعديل</button></td></tr>').join(''):'<tr><td colspan="6" class="empty-cell">لا توجد أصناف مطابقة.</td></tr>';
+  document.querySelectorAll('[data-edit-item]').forEach(btn=>btn.onclick=()=>beginItemEdit(btn.dataset.editItem));
+}
+function resetItemForm(){
+  editingItemId=null;$('itemCode').value='';$('itemName').value='';$('itemUnit').value='';$('itemCost').value='0';$('itemMinimum').value='0';$('saveItemBtn').textContent='حفظ الصنف';
+}
+function beginItemEdit(id){
+  const item=liveItems.find(x=>x.id===id);if(!item)return;
+  editingItemId=id;$('itemCode').value=item.code||'';$('itemName').value=item.name||'';$('itemUnit').value=item.unit||'';$('itemCost').value=item.cost??0;$('itemMinimum').value=item.minimum_stock??0;$('saveItemBtn').textContent='حفظ التعديلات';
+  $('items').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('itemSearch').addEventListener('input',renderItems);
+$('cancelItemBtn').addEventListener('click',resetItemForm);
+$('saveItemBtn').addEventListener('click',async()=>{
+  if(!selectedCompany){message($('itemsState'),'سجّل الدخول أولاً.',true);return;}
+  const name=$('itemName').value.trim();if(!name){message($('itemsState'),'اسم الصنف مطلوب.',true);return;}
+  const cost=Number($('itemCost').value||0),minimum_stock=Number($('itemMinimum').value||0);
+  if(cost<0||minimum_stock<0){message($('itemsState'),'القيم لا يمكن أن تكون سالبة.',true);return;}
+  const record={company_id:selectedCompany.company_id,code:$('itemCode').value.trim(),name,unit:$('itemUnit').value.trim(),cost,minimum_stock};
+  const button=$('saveItemBtn');button.disabled=true;message($('itemsState'),'جارٍ الحفظ...');
+  const result=editingItemId?await supabase.from('inventory_items').update(record).eq('id',editingItemId).eq('company_id',selectedCompany.company_id):await supabase.from('inventory_items').insert(record);
+  button.disabled=false;
+  if(result.error){message($('itemsState'),'فشل الحفظ (قد تكون الصلاحية غير متاحة): '+result.error.message,true);return;}
+  resetItemForm();await loadItems();message($('itemsState'),'تم الحفظ بنجاح.');
+});
+
 $('loginForm').addEventListener('submit',async event=>{
   event.preventDefault();
   const button=$('loginButton');
