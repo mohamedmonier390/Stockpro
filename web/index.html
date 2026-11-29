@@ -14,4 +14,21 @@
 <section class="panel module" id="expenses"><div class="panel-head"><div><h3>مصروفات المواقع</h3><p>تسجيل المصروفات المباشرة على المواقع</p></div></div><form id="expenseForm" class="module-form"><input type="hidden" id="expenseId"><label>الموقع<select id="expenseSite"></select></label><label>التاريخ<input id="expenseDate" type="date" required></label><label>البند<input id="expenseCategory" required placeholder="نقل / صيانة / أخرى"></label><label>المبلغ<input id="expenseAmount" type="number" min="0.01" step="0.01" required></label><label>ملاحظات<input id="expenseNote"></label><div class="form-actions"><button class="primary" type="submit">حفظ المصروف</button></div></form><div class="table-scroll"><table><thead><tr><th>التاريخ</th><th>الموقع</th><th>البند</th><th>المبلغ</th><th>ملاحظات</th><th>إجراء</th></tr></thead><tbody id="expensesRows"></tbody></table></div></section>
 <section class="panel module" id="movements"><div class="panel-head"><div><h3>حركة المخزون</h3><p>إضافة وصرف وتحويل بين المخازن — العملية ذرية وتحفظ الحركة والرصيد معًا</p></div></div><form id="movementForm" class="module-form"><label>نوع الحركة<select id="movementType"><option value="إضافة">إضافة رصيد</option><option value="صرف">صرف خامات</option><option value="تحويل">تحويل بين مخازن</option></select></label><label>الصنف<select id="movementItem" required></select></label><label>المخزن المصدر / المستلم<select id="movementSource" required></select></label><label id="destinationWrap">المخزن المحول إليه<select id="movementDestination"></select></label><label>الكمية<input id="movementQuantity" type="number" min="0.001" step="0.001" required></label><label>المرجع<input id="movementReference" placeholder="رقم إذن / مستند"></label><label>ملاحظات<input id="movementNotes"></label><div class="form-actions"><button class="primary" type="submit">تسجيل الحركة</button></div></form><div id="movementState" class="sync-state"></div><div class="table-scroll"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>المخزن</th><th>نوع الحركة</th><th>الكمية</th><th>المرجع</th><th>ملاحظات</th></tr></thead><tbody id="movementsRows"></tbody></table></div></section>
 <section class="panel module" id="costs"><div class="panel-head"><div><h3>تكاليف المواقع</h3><p>الصرف من مخزن الموقع يُحتسب تكلفة الموقع؛ التحويل ليس تكلفة. قيمة الصرف تقديرية باستخدام تكلفة الصنف الحالية.</p></div></div><div class="table-scroll"><table><thead><tr><th>الموقع</th><th>إجمالي الوجبات</th><th>تكلفة الصرف (تقديرية)</th><th>مصروفات مسجلة</th><th>إجمالي مباشر</th></tr></thead><tbody id="costRows"></tbody></table></div></section>
-<footer>StockPro Business Web · حفظ متوافق مع تطبيق Android باستخدام Revision</footer></main></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./app.js?v=work-17"></script></body></html>
+<footer>StockPro Business Web · حفظ متوافق مع تطبيق Android باستخدام Revision</footer></main></div><script>
+(function(){
+ const msg=document.getElementById('authMessage');
+ function load(src,done,fail){const s=document.createElement('script');s.src=src;s.onload=done;s.onerror=fail;document.head.appendChild(s);}
+ load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',function(){
+   if(window.supabase?.createClient){load('./app.js?v=work-18',function(){},function(){if(msg)msg.textContent='تعذر تحميل ملف التشغيل app.js. حاولنا تحميله لكن السيرفر لم يرد.';});}
+   else load('https://unpkg.com/@supabase/supabase-js@2',function(){
+      if(window.supabase?.createClient)load('./app.js?v=work-18',function(){},function(){if(msg)msg.textContent='تعذر تحميل ملف التشغيل app.js.';});
+      else if(msg)msg.textContent='تعذر تحميل مكتبة الاتصال من المصدرين. اتصال الإنترنت أو حجب CDN يمنع التشغيل.';
+   },function(){if(msg)msg.textContent='تعذر تحميل مكتبة الاتصال من المصدرين. اتصال الإنترنت أو حجب CDN يمنع التشغيل.';});
+ },function(){
+   load('https://unpkg.com/@supabase/supabase-js@2',function(){
+      if(window.supabase?.createClient)load('./app.js?v=work-18',function(){},function(){if(msg)msg.textContent='تعذر تحميل ملف التشغيل app.js.';});
+      else if(msg)msg.textContent='مكتبة الاتصال لم تعمل؛ تعذر بدء صفحة الدخول.';
+   },function(){if(msg)msg.textContent='تعذر تحميل مكتبة الاتصال من المصدرين. اتصال الإنترنت أو حجب CDN يمنع التشغيل.';});
+ }
+})();
+</script></body></html>
