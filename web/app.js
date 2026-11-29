@@ -10,6 +10,7 @@ $('menuBtn').addEventListener('click', () => sidebar.classList.toggle('open'));
 $('dateLabel').textContent = new Intl.DateTimeFormat('ar-EG', {dateStyle:'full'}).format(new Date());
 
 let selectedCompany = null;
+let activeUserId = null;
 let realtimeChannel = null;
 let payloadCache = null;
 let english = false;
@@ -102,14 +103,16 @@ async function loadCompanies() {
   select.innerHTML=data.map(c=>'<option value="'+escapeHtml(c.company_id)+'">'+escapeHtml(c.company_name)+' — '+escapeHtml(c.member_role)+'</option>').join('');
   selectedCompany=data[0];
   $('companyLabel').textContent=data[0].company_name;
-  select.addEventListener('change',async()=>{
+  select.onchange=async()=>{
     selectedCompany=data.find(c=>c.company_id===select.value);
     $('companyLabel').textContent=selectedCompany?.company_name||'StockPro';
     await loadCompanySnapshot();
     await attachRealtime();
-  });
+  };
 }
 async function afterLogin(user) {
+  if (activeUserId === user.id) return;
+  activeUserId = user.id;
   setConnected(true);
   $('accountEmail').textContent=user.email||'حساب StockPro';
   $('userAvatar').textContent=(user.email||'S').slice(0,1).toUpperCase();
@@ -136,13 +139,12 @@ $('loginForm').addEventListener('submit',async event=>{
 $('logoutButton').addEventListener('click',async()=>{
   if(realtimeChannel){await supabase.removeChannel(realtimeChannel);realtimeChannel=null;}
   await supabase.auth.signOut();
-  selectedCompany=null;showNoSnapshot();setConnected(false);
+  selectedCompany=null;activeUserId=null;showNoSnapshot();setConnected(false);
   $('companyLabel').textContent='لم يتم تسجيل الدخول';
   message($('authMessage'),'تم تسجيل الخروج.');
 });
-supabase.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT'){setConnected(false);return;}
-  if(session?.user && event==='INITIAL_SESSION') afterLogin(session.user);
+supabase.auth.onAuthStateChange((event)=>{
+  if(event==='SIGNED_OUT'){activeUserId=null;selectedCompany=null;setConnected(false);}
 });
 const {data:sessionData}=await supabase.auth.getSession();
 if(sessionData.session) await afterLogin(sessionData.session.user);
