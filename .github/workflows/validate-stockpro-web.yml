@@ -1,0 +1,33 @@
+name: Validate StockPro Web
+on:
+  push:
+    branches: [feature/stockpro-web]
+    paths:
+      - "web/**"
+      - ".github/workflows/validate-stockpro-web.yml"
+  pull_request:
+    paths:
+      - "web/**"
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: JavaScript syntax
+        run: node --check web/app.js
+      - name: Check page and modules
+        run: |
+          test -f web/index.html
+          test -f web/styles.css
+          test -f web/app.js
+          grep -q 'id="loginForm"' web/index.html
+          grep -q 'id="itemForm"' web/index.html
+          grep -q 'id="siteForm"' web/index.html
+          grep -q 'id="warehouseForm"' web/index.html
+          grep -q 'id="mealForm"' web/index.html
+          grep -q 'id="expenseForm"' web/index.html
+          echo "Web files and expected module forms verified."
