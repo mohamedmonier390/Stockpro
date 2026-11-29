@@ -96,9 +96,23 @@ async function attachRealtime() {
     });
 }
 async function loadCompanies() {
-  const {data,error}=await supabase.rpc('list_my_companies');
-  if(error) throw error;
-  if(!data?.length) throw new Error('هذا الحساب غير مرتبط بأي شركة StockPro.');
+  // Use existing RLS-protected tables instead of an RPC that isn't deployed.
+  const {data:members,error:memberError}=await supabase
+    .from('company_members')
+    .select('company_id,role')
+    .order('company_id');
+  if(memberError) throw memberError;
+  if(!members?.length) throw new Error('هذا الحساب غير مرتبط بأي شركة StockPro (لا توجد عضوية ظاهرة بصلاحيات الحساب).');
+  const ids=[...new Set(members.map(m=>m.company_id))];
+  const {data:companies,error:companyError}=await supabase
+    .from('companies')
+    .select('id,name')
+    .in('id',ids);
+  if(companyError) throw companyError;
+  const data=members.map(m=>{
+    const company=companies?.find(c=>c.id===m.company_id);
+    return {company_id:m.company_id,company_name:company?.name||'StockPro',member_role:m.role};
+  });
   const select=$('companySelect');
   select.innerHTML=data.map(c=>'<option value="'+escapeHtml(c.company_id)+'">'+escapeHtml(c.company_name)+' — '+escapeHtml(c.member_role)+'</option>').join('');
   selectedCompany=data[0];
