@@ -25,20 +25,20 @@ let appLoadError='';
 window.addEventListener('error',function(e){if(e&&((e.filename||'').includes('app.js')||e.message)){appLoadError=(e.message||'JavaScript error')+' — '+(e.filename||'')+':'+(e.lineno||0);}},true);
 function loadApp(){
  status('جارٍ تحميل ملف التطبيق...');
- load('./app.js?v=login-fix-15',()=>{
+ load('./app.js?v=login-fix-16',()=>{
    if(window.__stockproLoginReady&&typeof window.stockProLogin==='function')status('تم تحميل نظام الدخول. أدخل بياناتك.');
    else status('فشل تشغيل ملف التطبيق: '+(appLoadError||'لم يتم تفعيل نظام الدخول داخل الملف.'));
  },()=>status('تعذر تنزيل ملف التطبيق (app.js). قد يكون اتصال GitHub Pages أو التخزين المؤقت سبب المشكلة.'));
 }
 function loadSdk(){
  status('جارٍ تحميل مكتبة الاتصال...');
- load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',()=>{
+ load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',()=>{
    if(window.supabase?.createClient)loadApp();else fallback();
  },fallback);
 }
 function fallback(){
  status('المصدر الأول غير متاح؛ نجرب مصدرًا بديلًا...');
- load('https://unpkg.com/@supabase/supabase-js@2',()=>{
+ load('https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js',()=>{
    if(window.supabase?.createClient)loadApp();
    else status('المكتبة وصلت لكن لم تعمل. أعد تحميل الصفحة أو جرّب شبكة أخرى.');
  },()=>status('تعذر تحميل مكتبة الاتصال من المصدرين. جرّب شبكة أخرى أو أعد تحميل الصفحة.'));
