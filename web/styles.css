@@ -154,3 +154,10 @@ th{position:sticky;top:0;z-index:1}
 .permission-picks strong{grid-column:1/-1}
 .permission-picks label{display:flex;align-items:center;gap:8px;font-weight:500}
 .permission-picks input{width:auto}
+
+/* User access UI: keep checkboxes aligned horizontally with their labels on narrow screens. */
+.member-form .permission-picks{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:start;gap:10px 14px}
+.member-form .permission-picks strong{grid-column:1/-1}
+.member-form .permission-picks label{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:8px;white-space:normal;min-width:0}
+.member-form .permission-picks input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:var(--green)}
+@media(max-width:600px){.member-form .permission-picks{grid-template-columns:1fr 1fr;gap:9px}.member-form .permission-picks label{font-size:12px}}
