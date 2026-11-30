@@ -106,15 +106,13 @@ async function finishLogin(authUser,loginPassword=''){
   status('authMessage','تم تسجيل الدخول بنجاح.');
   return true;
  }catch(err){
-  // Keep the login panel visible when post-auth loading fails, so the user
-  // never sees the credentials disappear without a clear message.
-  connect(false);
+  // Authentication is already valid: keep the account panel open and the
+  // session intact. Loading company data is a separate retryable operation.
+  connect(true);
   $('accountEmail').textContent=user?.email||'';
-  $('emailInput').value=user?.email||$('emailInput').value;
-  if(loginPassword) $('passwordInput').value=loginPassword;
   const detail='تعذر '+stage+': '+(err?.message||String(err));
-  status('syncState',detail,true);
-  status('authMessage','تم التحقق من الحساب لكن حدث خطأ بعد الدخول: '+detail+'. لم يتم إخفاء شاشة الدخول.',true);
+  status('syncState',detail+' — استخدم زر إعادة تحميل بيانات الشركة.',true);
+  status('authMessage','تم تسجيل الدخول بنجاح، لكن تحميل بيانات الشركة تعذر. الجلسة محفوظة ويمكن إعادة التحميل دون تسجيل دخول مرة أخرى.',true);
   return false;
  }
 }
