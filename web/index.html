@@ -61,11 +61,21 @@ function loadSdk(){
  },fallback);
 }
 function fallback(){
- status('المصدر الأول غير متاح؛ نجرب مصدرًا بديلًا...');
+ status('مصدر المكتبة الأول غير متاح؛ نجرب مصدرًا ثانيًا...');
  load('https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js',()=>{
-   if(window.supabase?.createClient)loadApp();
-   else status('المكتبة وصلت لكن لم تعمل. أعد تحميل الصفحة أو جرّب شبكة أخرى.');
- },()=>status('تعذر تحميل مكتبة الاتصال من المصدرين. جرّب شبكة أخرى أو أعد تحميل الصفحة.'));
+   if(window.supabase?.createClient){loadApp();return;}
+   tryEsmFallback();
+ },tryEsmFallback);
+}
+async function tryEsmFallback(){
+ status('نجرب مصدر تحميل ثالث لنظام الدخول...');
+ try{
+  const sdk=await import('https://esm.sh/@supabase/supabase-js@2?bundle');
+  if(typeof sdk.createClient==='function'){window.supabase=sdk;loadApp();return;}
+  status('تم تنزيل المكتبة لكن تشغيلها فشل. جرّب تحديث الصفحة أو شبكة أخرى.');
+ }catch(err){
+  status('تعذر تحميل مكتبة الاتصال من 3 مصادر. اتصال الإنترنت أو حجب مصادر المكتبات هو السبب المحتمل. ('+(err?.message||'')+')');
+ }
 }
 loadSdk();
 })();</script>
