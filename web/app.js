@@ -125,7 +125,9 @@ window.stockProLogin=async e=>{
  catch(err){user=null;connect(false);$('emailInput').value=email;$('passwordInput').value=password;status('authMessage','تعذر تسجيل الدخول: '+(err?.message||String(err)),true);}
  finally{b.disabled=false;b.textContent='تسجيل الدخول'}
 };
-// Login submit is attached once by index.html before app.js loads.
+// Bind the login form to the SDK-based flow (no manual REST session/reload).
+formLoginBind();
+function formLoginBind(){const formEl=$('loginForm');if(formEl)formEl.addEventListener('submit',window.stockProLogin);}
 window.__stockproLoginReady=true;
 $('logoutButton').onclick=async()=>{if(realtime)await supabase.removeChannel(realtime);realtime=null;await supabase.auth.signOut();user=null;company=null;connect(false);status('authMessage','تم تسجيل الخروج')};
 
