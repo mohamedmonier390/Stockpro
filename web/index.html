@@ -27,7 +27,7 @@ function loadApp(){
  status('جارٍ تحميل ملف التطبيق...');
  load('./app.js?v=login-fix-15',()=>{
    if(window.__stockproLoginReady&&typeof window.stockProLogin==='function')status('تم تحميل نظام الدخول. أدخل بياناتك.');
-   else status('فشل تشغيل ملف التطبيق: '+(appLoadError||'لم يتم تفعيل نظام الدخول داخل الملف.')));
+   else status('فشل تشغيل ملف التطبيق: '+(appLoadError||'لم يتم تفعيل نظام الدخول داخل الملف.'));
  },()=>status('تعذر تنزيل ملف التطبيق (app.js). قد يكون اتصال GitHub Pages أو التخزين المؤقت سبب المشكلة.'));
 }
 function loadSdk(){
