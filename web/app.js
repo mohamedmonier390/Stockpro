@@ -30,19 +30,29 @@ async function loadSnapshot(){
  payload=data.payload||{};revision=num(data.revision);normalize();render();status('syncState','تم تحميل النسخة المشتركة Revision '+revision+' · '+new Date(data.updated_at).toLocaleString('ar-EG'));
 }
 async function saveSnapshot(){
+ if(company?.role!=='owner'&&company?.role!=='admin'&&!hasModulePermission('المزامنة')){status('syncState','حسابك لا يمتلك صلاحية المزامنة/الحفظ. اطلبها من مدير الشركة.',true);return false}
  snapshotFromUI();status('syncState','جارٍ حفظ النسخة المشتركة...');
  const {data,error}=await supabase.rpc('save_company_snapshot',{target_company:company.id,snapshot:payload,expected_revision:revision});
  if(error){conflict=String(error.message).includes('REVISION_CONFLICT');status('syncState',conflict?'تعارض نسخة! حدّث البيانات من السيرفر ثم أعد التعديل.':'فشل الحفظ: '+error.message,true);return false}
  revision=num(data);status('syncState','تم الحفظ والمزامنة Revision '+revision);return true;
 }
 async function refresh(){if(company){['itemForm','siteForm','warehouseForm','mealForm','expenseForm','movementForm'].forEach(id=>$(id)?.reset());['itemId','siteId','warehouseId','mealId','expenseId'].forEach(id=>$(id).value='');$('itemCost').value=0;$('itemMinimum').value=0;$('mealDate').value=today();$('expenseDate').value=today();conflict=false;await loadSnapshot()}}
+function hasModulePermission(module){return !!company&&(company.role==='owner'||company.role==='admin'||(Array.isArray(company.permissions)&&company.permissions.includes(module)))}
+function applyCompanyPermissions(){
+ const map={'items':'المخزون','balances':'المخزون','movements':'المخزون','warehouses':'المخازن','sites':'المواقع','meals':'الوجبات','expenses':'المصروفات','costs':'التكاليف'};
+ Object.entries(map).forEach(([section,module])=>{const node=$(section);if(node)node.classList.toggle('permission-hidden',!hasModulePermission(module)&&module!=='التكاليف')});
+ const formMap={'itemForm':'المخزون','movementForm':'المخزون','warehouseForm':'المخازن','siteForm':'المواقع','mealForm':'الوجبات','expenseForm':'المصروفات'};
+ Object.entries(formMap).forEach(([form,module])=>{const node=$(form);if(node){node.querySelectorAll('input,select,textarea,button').forEach(el=>{if(el.type!=='hidden')el.disabled=!hasModulePermission(module)});}});
+ const badge=$('permissionSummary');if(badge){const roleLabels={owner:'مالك',admin:'مدير',manager:'مشرف',staff:'موظف'};badge.textContent='صلاحية الحساب: '+(roleLabels[company?.role]||company?.role||'—')+' · '+(company?.role==='owner'||company?.role==='admin'?'صلاحيات كاملة':(company?.permissions||[]).join('، ')||'لا توجد صلاحيات وحدات محددة');}
+ const warn=$('scopeWarning');if(warn)warn.textContent=(company?.site_scope?.length||company?.warehouse_scope?.length)?'تنبيه أمني: نطاق المواقع/المخازن المحدد لهذا المستخدم غير مطبق على نسخة البيانات المشتركة الحالية. لا تستخدم هذا الحساب لبيانات حساسة حتى معالجة فصل النطاق على مستوى قاعدة البيانات.':'';
+}
 async function loadCompanies(){
- const {data:m,error}=await supabase.from('company_members').select('company_id,role').order('company_id');if(error)throw error;if(!m?.length)throw Error('الحساب غير مربوط بأي شركة.');
+ const {data:m,error}=await supabase.from('company_members').select('company_id,role,permissions,site_scope,warehouse_scope').order('company_id');if(error)throw error;if(!m?.length)throw Error('الحساب غير مربوط بأي شركة.');
  const ids=[...new Set(m.map(x=>x.company_id))],{data:c,error:ce}=await supabase.from('companies').select('id,name').in('id',ids);if(ce)throw ce;
- const cs=m.map(x=>({id:x.company_id,name:c?.find(y=>y.id===x.company_id)?.name||'StockPro',role:x.role}));
+ const cs=m.map(x=>({id:x.company_id,name:c?.find(y=>y.id===x.company_id)?.name||'StockPro',role:x.role,permissions:x.permissions||[],site_scope:x.site_scope||[],warehouse_scope:x.warehouse_scope||[]}));
  $('companySelect').innerHTML=cs.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' — '+esc(x.role)+'</option>').join('');
- company=cs[0];$('companyLabel').textContent=company.name;
- $('companySelect').onchange=async()=>{company=cs.find(x=>x.id===$('companySelect').value);$('companyLabel').textContent=company.name;if(realtime)await supabase.removeChannel(realtime);await loadSnapshot();subscribe()};
+ company=cs[0];$('companyLabel').textContent=company.name;applyCompanyPermissions();
+ $('companySelect').onchange=async()=>{company=cs.find(x=>x.id===$('companySelect').value);$('companyLabel').textContent=company.name;applyCompanyPermissions();if(realtime)await supabase.removeChannel(realtime);await loadSnapshot();subscribe()};
 }
 function render(){
  renderItems();renderSites();renderWarehouses();fillMovementSelects();renderBalance();renderMeals();renderExpenses();renderMovements();renderCosts();
