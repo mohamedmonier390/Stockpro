@@ -127,7 +127,7 @@ window.stockProLogin=async e=>{
 };
 // Bind the login form to the SDK-based flow (no manual REST session/reload).
 formLoginBind();
-function formLoginBind(){const formEl=$('loginForm');if(formEl)formEl.addEventListener('submit',window.stockProLogin);}
+function formLoginBind(){const formEl=$('loginForm');if(formEl)formEl.onsubmit=window.stockProLogin;}
 window.__stockproLoginReady=true;
 $('logoutButton').onclick=async()=>{if(realtime)await supabase.removeChannel(realtime);realtime=null;await supabase.auth.signOut();user=null;company=null;connect(false);status('authMessage','تم تسجيل الخروج')};
 
