@@ -39,8 +39,11 @@ async function saveSnapshot(){
 async function refresh(){if(company){['itemForm','siteForm','warehouseForm','mealForm','expenseForm','movementForm'].forEach(id=>$(id)?.reset());['itemId','siteId','warehouseId','mealId','expenseId'].forEach(id=>$(id).value='');$('itemCost').value=0;$('itemMinimum').value=0;$('mealDate').value=today();$('expenseDate').value=today();conflict=false;await loadSnapshot()}}
 function hasModulePermission(module){return !!company&&(company.role==='owner'||company.role==='admin'||(Array.isArray(company.permissions)&&company.permissions.includes(module)))}
 function applyCompanyPermissions(){
- const map={'items':'المخزون','balances':'المخزون','movements':'المخزون','warehouses':'المخازن','sites':'المواقع','meals':'الوجبات','expenses':'المصروفات','costs':'التكاليف'};
- Object.entries(map).forEach(([section,module])=>{const node=$(section);if(node)node.classList.toggle('permission-hidden',!hasModulePermission(module)&&module!=='التكاليف')});
+ const map={'items':'المخزون','balances':'المخزون','movements':'المخزون','warehouses':'المخازن','sites':'المواقع','meals':'الوجبات','expenses':'المصروفات'};
+ Object.entries(map).forEach(([section,module])=>{const node=$(section);if(node)node.classList.toggle('permission-hidden',!hasModulePermission(module))});
+ const costNode=$('costs');if(costNode)costNode.classList.toggle('permission-hidden',!(company?.role==='owner'||company?.role==='admin'||(['المخزون','الوجبات','المصروفات'].every(hasModulePermission))));
+ const actionPermissions={'[data-item-edit]':'المخزون','[data-item-delete]':'المخزون','[data-site-edit]':'المواقع','[data-site-delete]':'المواقع','[data-wh-edit]':'المخازن','[data-wh-delete]':'المخازن','[data-meal-edit]':'الوجبات','[data-meal-delete]':'الوجبات','[data-exp-edit]':'المصروفات','[data-exp-delete]':'المصروفات'};
+ Object.entries(actionPermissions).forEach(([selector,module])=>document.querySelectorAll(selector).forEach(btn=>btn.disabled=!hasModulePermission(module)));
  const formMap={'itemForm':'المخزون','movementForm':'المخزون','warehouseForm':'المخازن','siteForm':'المواقع','mealForm':'الوجبات','expenseForm':'المصروفات'};
  Object.entries(formMap).forEach(([form,module])=>{const node=$(form);if(node){node.querySelectorAll('input,select,textarea,button').forEach(el=>{if(el.type!=='hidden')el.disabled=!hasModulePermission(module)});}});
  const badge=$('permissionSummary');if(badge){const roleLabels={owner:'مالك',admin:'مدير',manager:'مشرف',staff:'موظف'};badge.textContent='صلاحية الحساب: '+(roleLabels[company?.role]||company?.role||'—')+' · '+(company?.role==='owner'||company?.role==='admin'?'صلاحيات كاملة':(company?.permissions||[]).join('، ')||'لا توجد صلاحيات وحدات محددة');}
@@ -55,7 +58,7 @@ async function loadCompanies(){
  $('companySelect').onchange=async()=>{company=cs.find(x=>x.id===$('companySelect').value);$('companyLabel').textContent=company.name;applyCompanyPermissions();if(realtime)await supabase.removeChannel(realtime);await loadSnapshot();subscribe()};
 }
 function render(){
- renderItems();renderSites();renderWarehouses();fillMovementSelects();renderBalance();renderMeals();renderExpenses();renderMovements();renderCosts();
+ renderItems();renderSites();renderWarehouses();fillMovementSelects();renderBalance();renderMeals();renderExpenses();renderMovements();renderCosts();applyCompanyPermissions();
  $('sitesMetric').textContent=sites.length;$('itemsMetric').textContent=items.length;$('warehousesMetric').textContent=warehouses.length;$('movementsMetric').textContent=movements.length;
 }
 function renderItems(){
