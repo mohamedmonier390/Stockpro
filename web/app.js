@@ -1,3 +1,5 @@
+if(window.__stockproAppLoaded)return;window.__stockproAppLoaded=true;
+(function(){
 const createClient=window.supabase?.createClient;
 if(!createClient){const msg=document.getElementById('authMessage');if(msg)msg.textContent='تعذر تحميل مكتبة الاتصال (Supabase). تحقق من اتصال الإنترنت أو جرّب تحديث الصفحة.';throw new Error('Supabase CDN library unavailable');}
 window.addEventListener('error',e=>{const msg='خطأ JavaScript: '+(e.message||'خطأ غير معروف')+' ('+(e.filename||'')+':'+(e.lineno||'')+')';const n=document.getElementById('authMessage'),s=document.getElementById('syncState');if(document.body.classList.contains('authenticated')){if(s)s.textContent=msg}else if(n)n.textContent=msg});
@@ -133,3 +135,5 @@ $('logoutButton').onclick=async()=>{if(realtime)await supabase.removeChannel(rea
 connect(false);
 // Prevent automatic session restoration and a manual login from racing each other.
 (async()=>{const b=$('loginButton');try{const {data,error}=await supabase.auth.getSession();if(error)throw error;if(data?.session?.user){loginBusy=true;if(b){b.disabled=true;b.textContent='جارٍ استعادة الجلسة...'}$('emailInput').value=data.session.user.email||'';await finishLogin(data.session.user)}}catch(err){connect(false);status('authMessage','تعذر استعادة الجلسة: '+(err?.message||String(err)),true)}finally{loginBusy=false;if(b){b.disabled=false;b.textContent='تسجيل الدخول'}}})();
+
+})();
