@@ -39,6 +39,7 @@ async function saveSnapshot(){
 async function refresh(){if(company){['itemForm','siteForm','warehouseForm','mealForm','expenseForm','movementForm'].forEach(id=>$(id)?.reset());['itemId','siteId','warehouseId','mealId','expenseId'].forEach(id=>$(id).value='');$('itemCost').value=0;$('itemMinimum').value=0;$('mealDate').value=today();$('expenseDate').value=today();conflict=false;await loadSnapshot()}}
 function hasModulePermission(module){return !!company&&(company.role==='owner'||company.role==='admin'||(Array.isArray(company.permissions)&&company.permissions.includes(module)))}
 function applyCompanyPermissions(){
+ const canManageUsers=company?.role==='owner'||company?.role==='admin';$('users')?.classList.toggle('permission-hidden',!canManageUsers);$('usersNav')?.classList.toggle('permission-hidden',!canManageUsers);
  const map={'items':'المخزون','balances':'المخزون','movements':'المخزون','warehouses':'المخازن','sites':'المواقع','meals':'الوجبات','expenses':'المصروفات'};
  Object.entries(map).forEach(([section,module])=>{const node=$(section);if(node)node.classList.toggle('permission-hidden',!hasModulePermission(module))});
  const costNode=$('costs');if(costNode)costNode.classList.toggle('permission-hidden',!(company?.role==='owner'||company?.role==='admin'||(['المخزون','الوجبات','المصروفات'].every(hasModulePermission))));
@@ -54,9 +55,25 @@ async function loadCompanies(){
  const ids=[...new Set(m.map(x=>x.company_id))],{data:c,error:ce}=await supabase.from('companies').select('id,name').in('id',ids);if(ce)throw ce;
  const cs=m.map(x=>({id:x.company_id,name:c?.find(y=>y.id===x.company_id)?.name||'StockPro',role:x.role,permissions:x.permissions||[],site_scope:x.site_scope||[],warehouse_scope:x.warehouse_scope||[]}));
  $('companySelect').innerHTML=cs.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' — '+esc(x.role)+'</option>').join('');
- company=cs[0];$('companyLabel').textContent=company.name;applyCompanyPermissions();
- $('companySelect').onchange=async()=>{company=cs.find(x=>x.id===$('companySelect').value);$('companyLabel').textContent=company.name;applyCompanyPermissions();if(realtime)await supabase.removeChannel(realtime);await loadSnapshot();subscribe()};
+ company=cs[0];$('companyLabel').textContent=company.name;applyCompanyPermissions();if(company.role==='owner'||company.role==='admin')loadMemberList();
+ $('companySelect').onchange=async()=>{company=cs.find(x=>x.id===$('companySelect').value);$('companyLabel').textContent=company.name;applyCompanyPermissions();if(company.role==='owner'||company.role==='admin')loadMemberList();if(realtime)await supabase.removeChannel(realtime);await loadSnapshot();subscribe()};
 }
+
+const moduleOptions=['المخزون','المخازن','المواقع','الوجبات','المصروفات','المزامنة'];
+function clearMemberForm(){ $('memberUserId').value='';$('memberEmail').value='';$('memberEmail').disabled=false;$('memberRole').value='staff';document.querySelectorAll('#memberForm input[type=checkbox]').forEach(c=>c.checked=false);$('memberSave').textContent='إضافة المستخدم';$('memberCancel').classList.add('hidden');}
+async function loadMemberList(){
+ if(!company||!['owner','admin'].includes(company.role))return;
+ status('membersNotice','جارٍ تحميل المستخدمين...');
+ const {data,error}=await supabase.rpc('list_company_members',{target_company:company.id});
+ if(error){status('membersNotice','تعذر تحميل قائمة المستخدمين: '+error.message,true);return}
+ $('membersRows').innerHTML=(data||[]).map(m=>{const roleNames={owner:'مالك',admin:'مدير',manager:'مشرف',staff:'موظف'};const perm=(m.permissions||[]).join('، ')||'بدون صلاحيات وحدات';return '<tr><td>'+esc(m.email||m.user_id)+'</td><td>'+esc(roleNames[m.role]||m.role)+'</td><td>'+esc(m.role==='owner'||m.role==='admin'?'صلاحيات كاملة':perm)+'</td><td>'+(m.role==='owner'||m.user_id===user?.id?'—':'<button class="small-action" data-member-edit="'+esc(m.user_id)+'">تعديل</button> <button class="small-action danger" data-member-remove="'+esc(m.user_id)+'">إزالة</button>')+'</td></tr>'}).join('')||'<tr><td colspan="4">لا يوجد مستخدمون</td></tr>';
+ $('membersRows').querySelectorAll('[data-member-edit]').forEach(btn=>btn.onclick=()=>{const m=data.find(x=>x.user_id===btn.dataset.memberEdit);if(!m)return;$('memberUserId').value=m.user_id;$('memberEmail').value=m.email||'';$('memberEmail').disabled=true;$('memberRole').value=m.role==='owner'?'staff':m.role;document.querySelectorAll('#memberForm input[type=checkbox]').forEach(c=>c.checked=(m.permissions||[]).includes(c.value));$('memberSave').textContent='حفظ التعديلات';$('memberCancel').classList.remove('hidden');$('memberForm').scrollIntoView({behavior:'smooth'});});
+ $('membersRows').querySelectorAll('[data-member-remove]').forEach(btn=>btn.onclick=async()=>{if(!confirm('متأكد من إزالة المستخدم من الشركة؟'))return;const {error}=await supabase.rpc('remove_company_member',{target_company:company.id,member_user:btn.dataset.memberRemove});if(error){status('membersNotice','فشل الإزالة: '+error.message,true);return}status('membersNotice','تمت إزالة المستخدم من الشركة.');loadMemberList();});
+ status('membersNotice','عدد المستخدمين: '+(data||[]).length);
+}
+$('memberForm')?.addEventListener('submit',async e=>{e.preventDefault();if(!company||!['owner','admin'].includes(company.role))return;const id=$('memberUserId').value,role=$('memberRole').value,permissions=[...document.querySelectorAll('#memberForm input[type=checkbox]:checked')].map(c=>c.value);$('memberSave').disabled=true;try{let response;if(id){response=await supabase.rpc('update_company_member_access',{target_company:company.id,member_user:id,member_role:role,member_permissions:permissions});}else{response=await supabase.rpc('add_company_member_by_email',{target_company:company.id,member_email:$('memberEmail').value.trim(),member_role:role,member_permissions:permissions});}if(response.error)throw response.error;status('membersNotice',id?'تم تحديث الصلاحيات بنجاح':'تمت إضافة المستخدم بنجاح');clearMemberForm();await loadMemberList();}catch(err){status('membersNotice','تعذر الحفظ: '+(err.message||String(err)),true)}finally{$('memberSave').disabled=false}});
+$('memberCancel')?.addEventListener('click',clearMemberForm);$('refreshMembers')?.addEventListener('click',loadMemberList);clearMemberForm();
+
 function render(){
  renderItems();renderSites();renderWarehouses();fillMovementSelects();renderBalance();renderMeals();renderExpenses();renderMovements();renderCosts();applyCompanyPermissions();
  $('sitesMetric').textContent=sites.length;$('itemsMetric').textContent=items.length;$('warehousesMetric').textContent=warehouses.length;$('movementsMetric').textContent=movements.length;
