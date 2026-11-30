@@ -148,3 +148,9 @@ th{position:sticky;top:0;z-index:1}
  .panel{padding:13px;border-radius:12px}
  .module .panel-head h3{font-size:15px}
 }
+
+.member-form{margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--panel-soft,transparent)}
+.permission-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:12px;border:1px solid var(--border);border-radius:12px}
+.permission-picks strong{grid-column:1/-1}
+.permission-picks label{display:flex;align-items:center;gap:8px;font-weight:500}
+.permission-picks input{width:auto}
