@@ -21,12 +21,14 @@ function status(t){if(msg)msg.textContent=t}
 status('جارٍ تحميل نظام تسجيل الدخول...');
 form?.addEventListener('submit',function(e){if(!window.__stockproLoginReady||typeof window.stockProLogin!=='function'){e.preventDefault();status('نظام الدخول لم يكتمل تحميله. تأكد من الإنترنت ثم أعد تحميل الصفحة.');button.disabled=false;return;}},true);
 function load(src,ok,fail){const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=fail;document.head.appendChild(s)}
+let appLoadError='';
+window.addEventListener('error',function(e){if(e&&((e.filename||'').includes('app.js')||e.message)){appLoadError=(e.message||'JavaScript error')+' — '+(e.filename||'')+':'+(e.lineno||0);}},true);
 function loadApp(){
  status('جارٍ تحميل ملف التطبيق...');
- load('./app.js?v=login-fix-14',()=>{
+ load('./app.js?v=login-fix-15',()=>{
    if(window.__stockproLoginReady&&typeof window.stockProLogin==='function')status('تم تحميل نظام الدخول. أدخل بياناتك.');
-   else status('تم تنزيل ملف التطبيق لكن تشغيله لم يكتمل. راجع الاتصال ثم اضغط تحديث الصفحة.');
- },()=>status('تعذر تحميل ملف التطبيق (app.js). تحقق من الإنترنت ثم أعد تحميل الصفحة.'));
+   else status('فشل تشغيل ملف التطبيق: '+(appLoadError||'لم يتم تفعيل نظام الدخول داخل الملف.')));
+ },()=>status('تعذر تنزيل ملف التطبيق (app.js). قد يكون اتصال GitHub Pages أو التخزين المؤقت سبب المشكلة.'));
 }
 function loadSdk(){
  status('جارٍ تحميل مكتبة الاتصال...');
