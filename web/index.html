@@ -17,7 +17,9 @@
 <footer>StockPro Business Web · حفظ متوافق مع تطبيق Android باستخدام Revision</footer></main></div><script>(function(){
 const msg=document.getElementById('authMessage'),form=document.getElementById('loginForm'),button=document.getElementById('loginButton');
 const project='bgebhdsahnlvpqogeovm',url='https://'+project+'.supabase.co',key='sb_publishable_W0QLKxSXWbF6GLFW4R2tfA_O3SEkkdd';
-function status(t){if(msg)msg.textContent=t}\nstatus('جارٍ تحميل نظام تسجيل الدخول...');\nform?.addEventListener('submit',function(e){if(!window.__stockproLoginReady||typeof window.stockProLogin!=='function'){e.preventDefault();status('نظام الدخول لم يكتمل تحميله. تأكد من الإنترنت ثم أعد تحميل الصفحة.');button.disabled=false;return;}},true);
+function status(t){if(msg)msg.textContent=t}
+status('جارٍ تحميل نظام تسجيل الدخول...');
+form?.addEventListener('submit',function(e){if(!window.__stockproLoginReady||typeof window.stockProLogin!=='function'){e.preventDefault();status('نظام الدخول لم يكتمل تحميله. تأكد من الإنترنت ثم أعد تحميل الصفحة.');button.disabled=false;return;}},true);
 function load(src,ok,fail){const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=fail;document.head.appendChild(s)}
 function loadApp(){load('./app.js?v=diagnostic-13',()=>status('تم تحميل نظام الدخول. أدخل بياناتك.'),()=>status('تعذر تحميل ملف التطبيق (app.js). اضغط تحديث الصفحة بعد التأكد من الإنترنت.'))}
 function loadSdk(){load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',()=>{if(window.supabase?.createClient)loadApp();else fallback()},fallback)}
