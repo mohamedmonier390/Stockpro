@@ -69,3 +69,12 @@ function fallback(){
 }
 loadSdk();
 })();</script>
+<script id="stockpro-theme-handler">
+(function(){
+ const labels={light:'فاتح كلاسيك',dark:'داكن',navy:'كحلي احترافي',emerald:'أخضر زمردي',sand:'رملي دافئ'};
+ function applyTheme(name){if(!Object.prototype.hasOwnProperty.call(labels,name))name='light';document.documentElement.dataset.theme=name;try{localStorage.setItem('stockpro-theme',name)}catch(_){};document.querySelectorAll('[data-theme-choice]').forEach(b=>{const active=b.dataset.themeChoice===name;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',active?'true':'false')});const status=document.getElementById('themeStatus');if(status)status.textContent='تم تطبيق وحفظ المظهر: '+labels[name];}
+ let initial='light';try{initial=localStorage.getItem('stockpro-theme')||'light'}catch(_){}applyTheme(initial);
+ document.addEventListener('click',function(ev){const btn=ev.target.closest('[data-theme-choice]');if(!btn)return;ev.preventDefault();applyTheme(btn.dataset.themeChoice);});
+})();
+</script>
+</body></html>
