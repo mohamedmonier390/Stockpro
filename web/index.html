@@ -19,7 +19,7 @@ const msg=document.getElementById('authMessage'),form=document.getElementById('l
 const project='bgebhdsahnlvpqogeovm',url='https://'+project+'.supabase.co',key='sb_publishable_W0QLKxSXWbF6GLFW4R2tfA_O3SEkkdd';
 function status(t){if(msg)msg.textContent=t}
 function load(src,ok,fail){const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=fail;document.head.appendChild(s)}
-function loadApp(){load('./app.js?v=login-guard-10',()=>{},()=>status('تم تسجيل الدخول، لكن تعذر تحميل التطبيق. أعد فتح الصفحة بعد التأكد من الإنترنت.'))}
+function loadApp(){load('./app.js?v=login-session-11',()=>{},()=>status('تم تسجيل الدخول، لكن تعذر تحميل التطبيق. أعد فتح الصفحة بعد التأكد من الإنترنت.'))}
 function loadSdk(){load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',()=>{if(window.supabase?.createClient)loadApp();else fallback()},fallback)}
 function fallback(){load('https://unpkg.com/@supabase/supabase-js@2',()=>{if(window.supabase?.createClient)loadApp();else status('تعذر تحميل مكتبة التطبيق. تم حفظ تسجيل الدخول إن نجح.')},()=>status('تعذر تحميل مكتبة التطبيق. تم حفظ تسجيل الدخول إن نجح.'))}
 loadSdk();
