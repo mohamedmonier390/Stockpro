@@ -40,45 +40,34 @@ showPage();
 </script>
 <script>(function(){
 const msg=document.getElementById('authMessage'),form=document.getElementById('loginForm'),button=document.getElementById('loginButton');
-const project='bgebhdsahnlvpqogeovm',url='https://'+project+'.supabase.co',key='sb_publishable_W0QLKxSXWbF6GLFW4R2tfA_O3SEkkdd';
 function status(t){if(msg)msg.textContent=t}
-status('جارٍ تحميل نظام تسجيل الدخول...');
-form?.addEventListener('submit',function(e){if(!window.__stockproLoginReady||typeof window.stockProLogin!=='function'){e.preventDefault();status('نظام الدخول لم يكتمل تحميله. تأكد من الإنترنت ثم أعد تحميل الصفحة.');button.disabled=false;return;}},true);
-function load(src,ok,fail){const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=fail;document.head.appendChild(s)}
-let appLoadError='';
+if(button){button.disabled=true;button.textContent='جارٍ تجهيز الدخول...'}
+status('جارٍ تجهيز نظام الدخول. انتظر لحظات...');
+form?.addEventListener('submit',function(e){if(!window.__stockproLoginReady||typeof window.stockProLogin!=='function'){e.preventDefault();e.stopImmediatePropagation();status('النظام لم يجهز بعد. انتظر حتى تظهر رسالة «جاهز لتسجيل الدخول».');}},true);
+let appLoadError='',attempt=0;
 window.addEventListener('error',function(e){if(e&&((e.filename||'').includes('app.js')||e.message)){appLoadError=(e.message||'JavaScript error')+' — '+(e.filename||'')+':'+(e.lineno||0);}},true);
-function loadApp(){
- status('جارٍ تحميل ملف التطبيق...');
- load('./app.js?v=loginfix-20261130-1',()=>{
-   if(window.__stockproLoginReady&&typeof window.stockProLogin==='function')status('تم تحميل نظام الدخول. أدخل بياناتك.');
-   else status('فشل تشغيل ملف التطبيق: '+(appLoadError||'لم يتم تفعيل نظام الدخول داخل الملف.'));
- },()=>status('تعذر تنزيل ملف التطبيق (app.js). قد يكون اتصال GitHub Pages أو التخزين المؤقت سبب المشكلة.'));
+function script(src,ok,fail){const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=fail;document.head.appendChild(s)}
+function app(){
+ status('تحميل ملف StockPro...');
+ script('./app.js?v=auth-recovery-20261130-2',()=>{
+  if(window.__stockproLoginReady&&typeof window.stockProLogin==='function'){status('جاهز لتسجيل الدخول.');button.disabled=false;button.textContent='تسجيل الدخول'}
+  else status('فشل تهيئة التطبيق: '+(appLoadError||'لم يبدأ نظام الدخول داخل app.js. حدّث الصفحة وحاول مرة واحدة.'));
+ },()=>status('فشل تحميل app.js من الموقع. حدّث الصفحة؛ لو تكرر أرسل لقطة لهذه الرسالة.'));
 }
-function loadSdk(){
- status('جارٍ تحميل مكتبة الاتصال من ملفات الموقع...');
- load('./supabase-sdk.js?v=loginfix-20261130-1',()=>{
-   if(window.supabase?.createClient){loadApp();return;}
-   fallback();
- },fallback);
+function external(){
+ status('الملف المحلي للمكتبة لم يعمل؛ محاولة تحميل احتياطية...');
+ script('https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js',()=>{if(window.supabase?.createClient)app();else esm()},esm);
 }
-function fallback(){
- status('مصدر المكتبة الأول غير متاح؛ نجرب مصدرًا ثانيًا...');
- load('https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js',()=>{
-   if(window.supabase?.createClient){loadApp();return;}
-   tryEsmFallback();
- },tryEsmFallback);
+async function esm(){
+ status('محاولة أخيرة لتشغيل مكتبة الاتصال...');
+ try{const sdk=await import('https://esm.sh/@supabase/supabase-js@2?bundle');if(typeof sdk.createClient==='function'){window.supabase=sdk;app();return}throw Error('createClient غير متاح')}
+ catch(err){status('تعذر تحميل مكتبة الاتصال. غالبًا الشبكة تحجب مصادر المكتبات: '+(err?.message||'')+'. جرّب شبكة أخرى ثم تحديث الصفحة.')}
 }
-async function tryEsmFallback(){
- status('نجرب مصدر تحميل ثالث لنظام الدخول...');
- try{
-  const sdk=await import('https://esm.sh/@supabase/supabase-js@2?bundle');
-  if(typeof sdk.createClient==='function'){window.supabase=sdk;loadApp();return;}
-  status('تم تنزيل المكتبة لكن تشغيلها فشل. جرّب تحديث الصفحة أو شبكة أخرى.');
- }catch(err){
-  status('تعذر تحميل مكتبة الاتصال من 3 مصادر. اتصال الإنترنت أو حجب مصادر المكتبات هو السبب المحتمل. ('+(err?.message||'')+')');
- }
+function localSdk(){
+ status('تحميل مكتبة الاتصال من ملفات StockPro...');
+ script('./supabase-sdk.js?v=auth-recovery-20261130-2',()=>{if(window.supabase?.createClient)app();else external()},external);
 }
-loadSdk();
+localSdk();
 })();</script>
 <script id="stockpro-theme-handler">
 (function(){
