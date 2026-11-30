@@ -22,19 +22,5 @@ function load(src,ok,fail){const s=document.createElement('script');s.src=src;s.
 function loadApp(){load('./app.js?v=login-rest-8',()=>{},()=>status('تم تسجيل الدخول، لكن تعذر تحميل التطبيق. أعد فتح الصفحة بعد التأكد من الإنترنت.'))}
 function loadSdk(){load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',()=>{if(window.supabase?.createClient)loadApp();else fallback()},fallback)}
 function fallback(){load('https://unpkg.com/@supabase/supabase-js@2',()=>{if(window.supabase?.createClient)loadApp();else status('تعذر تحميل مكتبة التطبيق. تم حفظ تسجيل الدخول إن نجح.')},()=>status('تعذر تحميل مكتبة التطبيق. تم حفظ تسجيل الدخول إن نجح.'))}
-form?.addEventListener('submit',async e=>{
- e.preventDefault();const email=document.getElementById('emailInput').value.trim(),password=document.getElementById('passwordInput').value;
- button.disabled=true;button.textContent='جارٍ التحقق...';status('جارٍ التحقق من الحساب عبر الاتصال المباشر...');
- try{
-  const response=await fetch(url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':key,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
-  const result=await response.json();if(!response.ok)throw new Error(result.error_description||result.msg||result.message||'بيانات الدخول غير صحيحة');
-  if(!result.access_token||!result.user)throw new Error('لم يتم استلام جلسة صالحة');
-  const session={access_token:result.access_token,refresh_token:result.refresh_token,token_type:result.token_type||'bearer',expires_in:result.expires_in,expires_at:result.expires_at||Math.floor(Date.now()/1000)+(result.expires_in||3600),user:result.user};
-  localStorage.setItem('sb-'+project+'-auth-token',JSON.stringify(session));
-  status('تم التحقق بنجاح. جارٍ فتح الحساب...');
-  setTimeout(()=>location.reload(),250);
- }catch(err){document.getElementById('emailInput').value=email;document.getElementById('passwordInput').value=password;status('فشل تسجيل الدخول: '+(err.message||String(err)))}
- finally{button.disabled=false;button.textContent='تسجيل الدخول'}
-});
 loadSdk();
 })();</script>
