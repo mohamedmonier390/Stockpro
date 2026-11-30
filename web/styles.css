@@ -107,3 +107,44 @@ tbody tr:last-child td{border-bottom:0}
  th{font-weight:bold!important}
  tr{break-inside:avoid}
 }
+
+/* StockPro navigation and page layout refinement */
+.sidebar{box-shadow:-8px 0 28px #0c23351a;z-index:20}
+.brand{border-bottom:1px solid #ffffff14;margin-bottom:14px}
+.company-label{line-height:1.7}
+nav{gap:7px}
+nav a{position:relative;min-height:43px;transition:background .16s ease,color .16s ease,transform .16s ease}
+nav a.active{box-shadow:inset -3px 0 0 #a5f3df;background:linear-gradient(90deg,#168d7930,#168d79)}
+nav a.active::after{content:"";position:absolute;left:10px;width:6px;height:6px;border-radius:50%;background:#a5f3df}
+main{padding-top:24px}
+.topbar{position:sticky;top:0;z-index:4;background:var(--bg);padding:6px 0 12px}
+.topbar h1{letter-spacing:-.25px}
+.menu{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:10px;width:38px;height:38px;margin-inline-end:8px;cursor:pointer}
+.panel{transition:box-shadow .18s ease,border-color .18s ease}
+.panel:focus-within{border-color:#b9dcd4}
+.module{scroll-margin-top:88px}
+.module:not(.route-hidden){min-height:calc(100vh - 115px)}
+.module .panel-head{margin-bottom:15px;padding-bottom:12px;border-bottom:1px solid #edf2f5}
+.module .panel-head h3{font-size:17px}
+.module .panel-head p{font-size:12px}
+.module-form{gap:14px}
+.form-actions button,.primary,.ghost{min-height:40px}
+.primary{box-shadow:0 3px 10px #0b907b20}
+.table-scroll{border:1px solid #edf1f4;border-radius:11px}
+table{margin-top:0}
+th{position:sticky;top:0;z-index:1}
+@media(max-width:900px){main{padding:18px 20px;width:100%;margin:0}.menu{display:inline-grid;place-items:center}.topbar{top:0}.sidebar{box-shadow:-12px 0 30px #081b2b35}.sidebar.open{transform:translateX(0)}}
+@media(max-width:600px){
+ main{padding:12px}
+ .topbar{padding:5px 0 10px}
+ .topbar h1{font-size:20px}
+ .top-actions{gap:7px}
+ .demo-chip{padding:6px 8px;font-size:10px}
+ .welcome{margin:14px 0;padding:17px;border-radius:13px;align-items:flex-start;gap:10px}
+ .date{max-width:100px;text-align:left;font-size:10px}
+ .kpis{gap:9px}
+ .kpi{padding:13px;border-radius:12px}
+ .module:not(.route-hidden){min-height:calc(100vh - 90px)}
+ .panel{padding:13px;border-radius:12px}
+ .module .panel-head h3{font-size:15px}
+}
