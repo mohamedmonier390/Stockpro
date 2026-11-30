@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102b46"><title>StockPro Business Web</title><link rel="stylesheet" href="./styles.css?v=login-rebuild-7"></head>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102b46"><title>StockPro Business Web</title><link rel="stylesheet" href="./styles.css?v=login-fix-14"></head>
 <body><div class="app-shell"><aside class="sidebar"><div class="brand"><div class="brand-mark">S</div><div><strong>StockPro</strong><small>BUSINESS</small></div></div><div class="company-label" id="companyLabel">لم يتم تسجيل الدخول</div><nav><a class="active" href="#dashboard">▦ لوحة المؤشرات</a><a href="#items">▤ الأصناف</a><a href="#sites">⌂ المواقع</a><a href="#warehouses">▤ المخازن</a><a href="#balances">▣ الأرصدة</a><a href="#meals">♨ الوجبات</a><a href="#expenses">٪ المصروفات</a><a href="#movements">◷ الحركات</a><a href="#costs">▥ التكاليف</a></nav><div class="sidebar-foot">StockPro Web · المزامنة عبر نسخة الشركة المشتركة</div></aside>
 <main id="dashboard"><header class="topbar"><div><button class="menu" id="menuBtn">☰</button><span class="eyebrow">نظرة عامة</span><h1>لوحة المؤشرات</h1></div><div class="top-actions"><span class="demo-chip" id="connectionBadge">غير متصل</span><div class="avatar" id="userAvatar">م</div></div></header>
 <section class="welcome"><div><h2>أهلاً بك في StockPro 👋</h2><p>متابعة المخزون والتشغيل وتكاليف المواقع</p></div><div class="date" id="dateLabel"></div></section>
@@ -21,8 +21,25 @@ function status(t){if(msg)msg.textContent=t}
 status('جارٍ تحميل نظام تسجيل الدخول...');
 form?.addEventListener('submit',function(e){if(!window.__stockproLoginReady||typeof window.stockProLogin!=='function'){e.preventDefault();status('نظام الدخول لم يكتمل تحميله. تأكد من الإنترنت ثم أعد تحميل الصفحة.');button.disabled=false;return;}},true);
 function load(src,ok,fail){const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=fail;document.head.appendChild(s)}
-function loadApp(){load('./app.js?v=diagnostic-13',()=>status('تم تحميل نظام الدخول. أدخل بياناتك.'),()=>status('تعذر تحميل ملف التطبيق (app.js). اضغط تحديث الصفحة بعد التأكد من الإنترنت.'))}
-function loadSdk(){load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',()=>{if(window.supabase?.createClient)loadApp();else fallback()},fallback)}
-function fallback(){load('https://unpkg.com/@supabase/supabase-js@2',()=>{if(window.supabase?.createClient)loadApp();else status('تم تحميل ملف المكتبة لكن لم يبدأ نظام الدخول. أعد تحميل الصفحة.')},()=>status('تعذر تحميل مكتبة Supabase من المصدرين. تحقق من الإنترنت ثم أعد تحميل الصفحة.'))}
+function loadApp(){
+ status('جارٍ تحميل ملف التطبيق...');
+ load('./app.js?v=login-fix-14',()=>{
+   if(window.__stockproLoginReady&&typeof window.stockProLogin==='function')status('تم تحميل نظام الدخول. أدخل بياناتك.');
+   else status('تم تنزيل ملف التطبيق لكن تشغيله لم يكتمل. راجع الاتصال ثم اضغط تحديث الصفحة.');
+ },()=>status('تعذر تحميل ملف التطبيق (app.js). تحقق من الإنترنت ثم أعد تحميل الصفحة.'));
+}
+function loadSdk(){
+ status('جارٍ تحميل مكتبة الاتصال...');
+ load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',()=>{
+   if(window.supabase?.createClient)loadApp();else fallback();
+ },fallback);
+}
+function fallback(){
+ status('المصدر الأول غير متاح؛ نجرب مصدرًا بديلًا...');
+ load('https://unpkg.com/@supabase/supabase-js@2',()=>{
+   if(window.supabase?.createClient)loadApp();
+   else status('المكتبة وصلت لكن لم تعمل. أعد تحميل الصفحة أو جرّب شبكة أخرى.');
+ },()=>status('تعذر تحميل مكتبة الاتصال من المصدرين. جرّب شبكة أخرى أو أعد تحميل الصفحة.'));
+}
 loadSdk();
 })();</script>
