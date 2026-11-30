@@ -14,7 +14,31 @@
 <section class="panel module" id="expenses"><div class="panel-head"><div><h3>مصروفات المواقع</h3><p>تسجيل المصروفات المباشرة على المواقع</p></div></div><form id="expenseForm" class="module-form"><input type="hidden" id="expenseId"><label>الموقع<select id="expenseSite"></select></label><label>التاريخ<input id="expenseDate" type="date" required></label><label>البند<input id="expenseCategory" required placeholder="نقل / صيانة / أخرى"></label><label>المبلغ<input id="expenseAmount" type="number" min="0.01" step="0.01" required></label><label>ملاحظات<input id="expenseNote"></label><div class="form-actions"><button class="primary" type="submit">حفظ المصروف</button></div></form><div class="table-scroll"><table><thead><tr><th>التاريخ</th><th>الموقع</th><th>البند</th><th>المبلغ</th><th>ملاحظات</th><th>إجراء</th></tr></thead><tbody id="expensesRows"></tbody></table></div></section>
 <section class="panel module" id="movements"><div class="panel-head"><div><h3>حركة المخزون</h3><p>إضافة وصرف وتحويل بين المخازن — العملية ذرية وتحفظ الحركة والرصيد معًا</p></div></div><form id="movementForm" class="module-form"><label>نوع الحركة<select id="movementType"><option value="إضافة">إضافة رصيد</option><option value="صرف">صرف خامات</option><option value="تحويل">تحويل بين مخازن</option></select></label><label>الصنف<select id="movementItem" required></select></label><label>المخزن المصدر / المستلم<select id="movementSource" required></select></label><label id="destinationWrap">المخزن المحول إليه<select id="movementDestination"></select></label><label>الكمية<input id="movementQuantity" type="number" min="0.001" step="0.001" required></label><label>المرجع<input id="movementReference" placeholder="رقم إذن / مستند"></label><label>ملاحظات<input id="movementNotes"></label><div class="form-actions"><button class="primary" type="submit">تسجيل الحركة</button></div></form><div id="movementState" class="sync-state"></div><div class="table-scroll"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>المخزن</th><th>نوع الحركة</th><th>الكمية</th><th>المرجع</th><th>ملاحظات</th></tr></thead><tbody id="movementsRows"></tbody></table></div></section>
 <section class="panel module" id="costs"><div class="panel-head"><div><h3>تكاليف المواقع</h3><p>الصرف من مخزن الموقع يُحتسب تكلفة الموقع؛ التحويل ليس تكلفة. قيمة الصرف تقديرية باستخدام تكلفة الصنف الحالية.</p></div></div><div class="table-scroll"><table><thead><tr><th>الموقع</th><th>إجمالي الوجبات</th><th>تكلفة الصرف (تقديرية)</th><th>مصروفات مسجلة</th><th>إجمالي مباشر</th></tr></thead><tbody id="costRows"></tbody></table></div></section>
-<footer>StockPro Business Web · حفظ متوافق مع تطبيق Android باستخدام Revision</footer></main></div><script>(function(){
+<footer>StockPro Business Web · حفظ متوافق مع تطبيق Android باستخدام Revision</footer></main></div><script>
+(function(){
+const pages=['dashboard','items','sites','warehouses','balances','meals','expenses','movements','costs'];
+const names={'dashboard':'لوحة المؤشرات','items':'إدارة الأصناف','sites':'إدارة المواقع','warehouses':'إدارة المخازن','balances':'أرصدة المخزون','meals':'تسجيل الوجبات','expenses':'مصروفات المواقع','movements':'حركة المخزون','costs':'تكاليف المواقع'};
+function showPage(){
+ let id=(location.hash||'#dashboard').slice(1);if(!pages.includes(id))id='dashboard';
+ const dashboard=id==='dashboard';
+ ['welcome','authPanel','accountPanel',''].forEach(x=>{});
+ document.querySelector('.welcome')?.classList.toggle('route-hidden',!dashboard);
+ document.querySelector('.kpis')?.classList.toggle('route-hidden',!dashboard);
+ document.querySelector('#authPanel')?.classList.toggle('route-hidden',!dashboard);
+ document.querySelector('#accountPanel')?.classList.toggle('route-hidden',!dashboard);
+ document.querySelectorAll('.module').forEach(s=>s.classList.toggle('route-hidden',s.id!==id));
+ const h=document.querySelector('.topbar h1'),ey=document.querySelector('.topbar .eyebrow');
+ if(h)h.textContent=names[id];if(ey)ey.textContent=dashboard?'نظرة عامة':'القسم الحالي';
+ document.querySelectorAll('.sidebar nav a').forEach(a=>{const active=a.getAttribute('href')==='#'+id;a.classList.toggle('active',active)});
+ document.querySelector('.sidebar')?.classList.remove('open');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+window.addEventListener('hashchange',showPage);
+document.addEventListener('DOMContentLoaded',showPage);
+showPage();
+})();
+</script>
+<script>(function(){
 const msg=document.getElementById('authMessage'),form=document.getElementById('loginForm'),button=document.getElementById('loginButton');
 const project='bgebhdsahnlvpqogeovm',url='https://'+project+'.supabase.co',key='sb_publishable_W0QLKxSXWbF6GLFW4R2tfA_O3SEkkdd';
 function status(t){if(msg)msg.textContent=t}
