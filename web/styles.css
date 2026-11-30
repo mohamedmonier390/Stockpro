@@ -12,3 +12,5 @@
 .module:not(.route-hidden){min-height:65vh}
 .sidebar nav a{display:flex;align-items:center;gap:8px;border-radius:10px;padding:12px 14px;transition:background .15s,color .15s}
 .sidebar nav a.active{background:rgba(12,128,105,.14);color:var(--green);font-weight:700}
+
+.low-stock{background:#fff6e6}.stock-warning{display:inline-block;background:#ffedc7;color:#9b6100;border-radius:999px;padding:2px 6px;font-size:10px;margin-right:5px}.item-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}.item-toolbar input{min-width:220px;flex:1;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface,#fff);color:var(--text)}
