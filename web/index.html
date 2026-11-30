@@ -49,14 +49,14 @@ let appLoadError='';
 window.addEventListener('error',function(e){if(e&&((e.filename||'').includes('app.js')||e.message)){appLoadError=(e.message||'JavaScript error')+' — '+(e.filename||'')+':'+(e.lineno||0);}},true);
 function loadApp(){
  status('جارٍ تحميل ملف التطبيق...');
- load('./app.js?v=features-2',()=>{
+ load('./app.js?v=loginfix-20261130-1',()=>{
    if(window.__stockproLoginReady&&typeof window.stockProLogin==='function')status('تم تحميل نظام الدخول. أدخل بياناتك.');
    else status('فشل تشغيل ملف التطبيق: '+(appLoadError||'لم يتم تفعيل نظام الدخول داخل الملف.'));
  },()=>status('تعذر تنزيل ملف التطبيق (app.js). قد يكون اتصال GitHub Pages أو التخزين المؤقت سبب المشكلة.'));
 }
 function loadSdk(){
  status('جارٍ تحميل مكتبة الاتصال من ملفات الموقع...');
- load('./supabase-sdk.js?v=1',()=>{
+ load('./supabase-sdk.js?v=loginfix-20261130-1',()=>{
    if(window.supabase?.createClient){loadApp();return;}
    fallback();
  },fallback);
