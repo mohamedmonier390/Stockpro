@@ -55,9 +55,10 @@ function loadApp(){
  },()=>status('تعذر تنزيل ملف التطبيق (app.js). قد يكون اتصال GitHub Pages أو التخزين المؤقت سبب المشكلة.'));
 }
 function loadSdk(){
- status('جارٍ تحميل مكتبة الاتصال...');
- load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',()=>{
-   if(window.supabase?.createClient)loadApp();else fallback();
+ status('جارٍ تحميل مكتبة الاتصال من ملفات الموقع...');
+ load('./supabase-sdk.js?v=1',()=>{
+   if(window.supabase?.createClient){loadApp();return;}
+   fallback();
  },fallback);
 }
 function fallback(){
