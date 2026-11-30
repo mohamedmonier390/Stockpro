@@ -6,3 +6,9 @@
 
 /* Authentication UI */
 .hidden{display:none!important}.auth-panel,.account-panel{margin:18px 0;padding:20px}.login-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.login-form label{display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--muted)}.login-form input{width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text);font:inherit}.login-form .primary{grid-column:1/-1;background:var(--green);color:#fff;border:0;border-radius:10px;padding:12px;font:inherit;font-weight:700;cursor:pointer}.login-form .primary:disabled{opacity:.65;cursor:wait}.auth-message,.sync-state{font-size:12px;color:var(--muted);margin-top:10px;overflow-wrap:anywhere}.auth-message.error,.sync-state.error{color:#b44747}.account-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.account-panel select{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;margin-top:8px;background:#fff;color:var(--text)}.connected{background:#e5f5f0!important;border-color:#b9e3d7!important;color:#087864!important}body:not(.authenticated) .sidebar,body:not(.authenticated) .welcome,body:not(.authenticated) .kpis,body:not(.authenticated) .module{display:none!important}body:not(.authenticated) main{width:100%;margin:0;max-width:none;padding:clamp(12px,3vw,32px)}body:not(.authenticated) .auth-panel{max-width:1000px;margin:20px auto}@media(max-width:720px){.login-form{grid-template-columns:1fr}.login-form .primary{grid-column:auto}.auth-panel,.account-panel{padding:14px}.account-row{align-items:flex-start}}
+
+/* Separate navigation pages */
+.route-hidden{display:none!important}
+.module:not(.route-hidden){min-height:65vh}
+.sidebar nav a{display:flex;align-items:center;gap:8px;border-radius:10px;padding:12px 14px;transition:background .15s,color .15s}
+.sidebar nav a.active{background:rgba(12,128,105,.14);color:var(--green);font-weight:700}
