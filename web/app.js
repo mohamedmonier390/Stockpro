@@ -1,7 +1,7 @@
 const createClient=window.supabase?.createClient;
 if(!createClient){const msg=document.getElementById('authMessage');if(msg)msg.textContent='تعذر تحميل مكتبة الاتصال (Supabase). تحقق من اتصال الإنترنت أو جرّب تحديث الصفحة.';throw new Error('Supabase CDN library unavailable');}
-window.addEventListener('error',e=>{const n=document.getElementById('authMessage');if(n&&!document.body.classList.contains('authenticated'))n.textContent='خطأ في تشغيل صفحة الدخول: '+(e.message||'خطأ JavaScript')});
-window.addEventListener('unhandledrejection',e=>{const n=document.getElementById('authMessage');if(n&&!document.body.classList.contains('authenticated'))n.textContent='تعذر إكمال الاتصال: '+(e.reason?.message||String(e.reason||'خطأ غير معروف'))});
+window.addEventListener('error',e=>{const msg='خطأ JavaScript: '+(e.message||'خطأ غير معروف')+' ('+(e.filename||'')+':'+(e.lineno||'')+')';const n=document.getElementById('authMessage'),s=document.getElementById('syncState');if(document.body.classList.contains('authenticated')){if(s)s.textContent=msg}else if(n)n.textContent=msg});
+window.addEventListener('unhandledrejection',e=>{const msg='خطأ اتصال/تشغيل: '+(e.reason?.message||String(e.reason||'خطأ غير معروف'));const n=document.getElementById('authMessage'),s=document.getElementById('syncState');if(document.body.classList.contains('authenticated')){if(s)s.textContent=msg}else if(n)n.textContent=msg});
 const supabase=createClient('https://bgebhdsahnlvpqogeovm.supabase.co','sb_publishable_W0QLKxSXWbF6GLFW4R2tfA_O3SEkkdd');
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),num=v=>Number(v||0),today=()=>new Date().toISOString().slice(0,10);
 let user=null,company=null,payload={},revision=0,conflict=false,items=[],sites=[],warehouses=[],balances={},movements=[],meals=[],expenses=[],realtime=null;
