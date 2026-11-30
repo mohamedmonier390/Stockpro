@@ -131,4 +131,5 @@ window.__stockproLoginReady=true;
 $('logoutButton').onclick=async()=>{if(realtime)await supabase.removeChannel(realtime);realtime=null;await supabase.auth.signOut();user=null;company=null;connect(false);status('authMessage','تم تسجيل الخروج')};
 
 connect(false);
-(async()=>{try{const {data,error}=await supabase.auth.getSession();if(error)throw error;if(data?.session?.user){$('emailInput').value=data.session.user.email||'';await finishLogin(data.session.user)}}catch(err){connect(false);status('authMessage','تعذر استعادة الجلسة: '+(err?.message||String(err)),true)}})();
+// Prevent automatic session restoration and a manual login from racing each other.
+(async()=>{const b=$('loginButton');try{const {data,error}=await supabase.auth.getSession();if(error)throw error;if(data?.session?.user){loginBusy=true;if(b){b.disabled=true;b.textContent='جارٍ استعادة الجلسة...'}$('emailInput').value=data.session.user.email||'';await finishLogin(data.session.user)}}catch(err){connect(false);status('authMessage','تعذر استعادة الجلسة: '+(err?.message||String(err)),true)}finally{loginBusy=false;if(b){b.disabled=false;b.textContent='تسجيل الدخول'}}})();
