@@ -118,12 +118,13 @@ async function finishLogin(authUser,loginPassword=''){
   return false;
  }
 }
+let loginBusy=false;
 window.stockProLogin=async e=>{
- e.preventDefault();const b=$('loginButton'),email=$('emailInput').value.trim(),password=$('passwordInput').value;
+ e.preventDefault();if(loginBusy)return;loginBusy=true;const b=$('loginButton'),email=$('emailInput').value.trim(),password=$('passwordInput').value;
  b.disabled=true;b.textContent='جارٍ التحقق...';status('authMessage','جارٍ الاتصال والتحقق من الحساب...');
  try{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;if(!data?.user)throw Error('لم يتم استرجاع بيانات المستخدم');await finishLogin(data.user,password)}
  catch(err){user=null;connect(false);$('emailInput').value=email;$('passwordInput').value=password;status('authMessage','تعذر تسجيل الدخول: '+(err?.message||String(err)),true);}
- finally{b.disabled=false;b.textContent='تسجيل الدخول'}
+ finally{loginBusy=false;b.disabled=false;b.textContent='تسجيل الدخول'}
 };
 // Bind the login form to the SDK-based flow (no manual REST session/reload).
 formLoginBind();
