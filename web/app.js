@@ -1,5 +1,5 @@
-if(window.__stockproAppLoaded)return;window.__stockproAppLoaded=true;
 (function(){
+if(window.__stockproAppLoaded)return;window.__stockproAppLoaded=true;
 const createClient=window.supabase?.createClient;
 if(!createClient){const msg=document.getElementById('authMessage');if(msg)msg.textContent='تعذر تحميل مكتبة الاتصال (Supabase). تحقق من اتصال الإنترنت أو جرّب تحديث الصفحة.';throw new Error('Supabase CDN library unavailable');}
 window.addEventListener('error',e=>{const msg='خطأ JavaScript: '+(e.message||'خطأ غير معروف')+' ('+(e.filename||'')+':'+(e.lineno||'')+')';const n=document.getElementById('authMessage'),s=document.getElementById('syncState');if(document.body.classList.contains('authenticated')){if(s)s.textContent=msg}else if(n)n.textContent=msg});
