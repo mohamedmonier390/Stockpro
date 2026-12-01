@@ -261,6 +261,18 @@ class Site{String name,client;double b,l,d;Site(this.name,this.client,this.b,thi
 class Day{String site;DateTime date;int b,l,d,e;String id;Day(this.site,this.date,this.b,this.l,this.d,this.e,{String? id}):id=id??DateTime.now().microsecondsSinceEpoch.toString();Map j()=>{'s':site,'t':date.toIso8601String(),'b':b,'l':l,'d':d,'e':e,'id':id};}
 class Item{String n,code,unit;double cost,q,min;Item(this.n,this.code,this.unit,this.cost,this.q,this.min);Map j()=>{'n':n,'c':code,'u':unit,'cost':cost,'q':q,'min':min};}
 class Movement{String item,type,note,warehouse,ref;double qty;DateTime date;double? unitCost;Movement(this.item,this.type,this.qty,this.note,this.date,[this.warehouse='',this.ref='',this.unitCost]);Map j()=>{'i':item,'t':type,'q':qty,'n':note,'d':date.toIso8601String(),'w':warehouse,'ref':ref,'cost':unitCost};}
+
+/// Values a stock movement at its saved unit cost, falling back only for legacy records.
+double movementValue(Movement movement, double fallbackUnitCost) =>
+    movement.qty * (movement.unitCost ?? fallbackUnitCost);
+
+/// Positive values mean manual site issues cost more than recipe-based expected usage.
+double siteIssueCostVariance({
+  required double actualIssueCost,
+  required double expectedQuantity,
+  required double currentUnitCost,
+}) =>
+    actualIssueCost - (expectedQuantity * currentUnitCost);
 class Recipe{String item,meal;double qty;Recipe(this.item,this.meal,this.qty);Map j()=>{'i':item,'m':meal,'q':qty};}
 class Warehouse{String name,site,manager;bool main;Warehouse(this.name,this.site,this.manager,this.main);Map j()=>{'n':name,'s':site,'m':manager,'main':main};}
 class Expense{String id,site,category,note;DateTime date;double amount;Expense(this.id,this.site,this.category,this.note,this.date,this.amount);Map j()=>{'id':id,'s':site,'c':category,'n':note,'d':date.toIso8601String(),'a':amount};factory Expense.fromMap(dynamic x)=>Expense(x['id']??DateTime.now().microsecondsSinceEpoch.toString(),x['s']??'',x['c']??'أخرى',x['n']??'',DateTime.tryParse(x['d']??'')??DateTime.now(),(x['a'] as num?)?.toDouble()??0);}
@@ -295,7 +307,7 @@ int get mealTotal=>days.where((x)=>today(x.date)).fold(0,(a,x)=>a+x.b+x.l+x.d+x.
 double get revToday=>days.where((x)=>today(x.date)).fold(0.0,(a,x)=>a+rev(x));
 double get stock=>items.fold(0.0,(a,x)=>a+x.q*x.cost);
 bool can(String module)=>users.firstWhere((u)=>u.name==activeUser,orElse:()=>AppUser(activeUser,'',false,{})).admin||users.firstWhere((u)=>u.name==activeUser,orElse:()=>AppUser(activeUser,'',false,{})).permissions.contains(module);void siteAdd(Site x){setState(()=>sites.add(x));save();}void dayAdd(Day x){setState(()=>days.add(x));save();}void itemAdd(Item x){stockBalances.putIfAbsent(mainWarehouse.name,()=>{});stockBalances[mainWarehouse.name]![x.n]=x.q;setState(()=>items.add(x));save();}Warehouse get mainWarehouse=>warehouses.firstWhere((w)=>w.main,orElse:()=>warehouses.first);double balance(Item item,String warehouse)=>stockBalances[warehouse]?[item.n]??0;void setBalance(Item item,String warehouse,double value){stockBalances.putIfAbsent(warehouse,()=>{});stockBalances[warehouse]![item.n]=value;if(warehouse==mainWarehouse.name)item.q=value;}
- double movementCost(Movement m){final item=items.firstWhere((i)=>i.n==m.item,orElse:()=>Item(m.item,'','',0,0,0));return m.qty*(m.unitCost??item.cost);}
+ double movementCost(Movement m){final item=items.firstWhere((i)=>i.n==m.item,orElse:()=>Item(m.item,'','',0,0,0));return movementValue(m,item.cost);}
  String? movementSite(Movement m){if(m.type=='استهلاك وجبات'&&m.note.startsWith('موقع: '))return m.note.substring(6).split(' • ').first.trim();final wh=warehouses.where((w)=>w.name==m.warehouse).firstOrNull;if(wh!=null&&!wh.main&&wh.site.isNotEmpty&&wh.site!='كل الشركة')return wh.site;return null;}
  bool isSiteConsumption(Movement m){if(m.type=='استهلاك وجبات'||m.type=='صرف للموقع')return true;if(m.type=='صرف'){final wh=warehouses.where((w)=>w.name==m.warehouse).firstOrNull;return wh!=null&&!wh.main&&wh.site.isNotEmpty&&wh.site!='كل الشركة';}return false;}
  List<Movement> siteCostMovements(String site,DateTime from,DateTime to){final start=DateTime(from.year,from.month,from.day),end=DateTime(to.year,to.month,to.day);return movements.where((m){final d=DateTime(m.date.year,m.date.month,m.date.day);return isSiteConsumption(m)&&movementSite(m)==site&&!d.isBefore(start)&&!d.isAfter(end);}).toList();}
@@ -819,7 +831,7 @@ Widget reportPage(){
   rawCost=visibleSites.fold<double>(0,(sum,site)=>sum+siteMaterialCost(site.name,from,to));
   final allMeals=breakfast+lunch+dinner+extra;
   final siteCostRanking=visibleSites.map((site){final siteCost=siteMaterialCost(site.name,from,to);return MapEntry(site.name,siteCost);}).toList()..sort((a,b)=>b.value.compareTo(a.value));
-  final varianceSites=visibleSites.map((site){final expected=expectedSiteConsumption(site.name,from,to),actual=actualSiteIssues(site.name,from,to);final issueMovements=manualSiteIssueMovements(site.name,from,to);final actualCostByItem=<Item,double>{};for(final m in issueMovements){final item=items.where((i)=>i.n==m.item).firstOrNull;if(item!=null)actualCostByItem[item]=(actualCostByItem[item]??0)+movementCost(m);}final allItems={...expected.keys,...actual.keys};final rows=allItems.map((item){final e=expected[item]??0.0,a=actual[item]??0.0,d=a-e;final actualCost=actualCostByItem[item]??(a*item.cost);final expectedCost=e*item.cost;return {'item':item,'expected':e,'actual':a,'difference':d,'percent':e>0?d/e*100:null,'cost':actualCost-expectedCost};}).toList()..sort((a,b)=>(b['cost'] as double).abs().compareTo((a['cost'] as double).abs()));final totalExpected=expected.values.fold<double>(0,(s,v)=>s+v),totalActual=actual.values.fold<double>(0,(s,v)=>s+v);final costVariance=rows.fold<double>(0,(s,r)=>s+(r['cost'] as double));return {'site':site.name,'rows':rows,'expected':totalExpected,'actual':totalActual,'cost':costVariance};}).toList();
+  final varianceSites=visibleSites.map((site){final expected=expectedSiteConsumption(site.name,from,to),actual=actualSiteIssues(site.name,from,to);final issueMovements=manualSiteIssueMovements(site.name,from,to);final actualCostByItem=<Item,double>{};for(final m in issueMovements){final item=items.where((i)=>i.n==m.item).firstOrNull;if(item!=null)actualCostByItem[item]=(actualCostByItem[item]??0)+movementCost(m);}final allItems={...expected.keys,...actual.keys};final rows=allItems.map((item){final e=expected[item]??0.0,a=actual[item]??0.0,d=a-e;final actualCost=actualCostByItem[item]??(a*item.cost);return {'item':item,'expected':e,'actual':a,'difference':d,'percent':e>0?d/e*100:null,'cost':siteIssueCostVariance(actualIssueCost:actualCost,expectedQuantity:e,currentUnitCost:item.cost)};}).toList()..sort((a,b)=>(b['cost'] as double).abs().compareTo((a['cost'] as double).abs()));final totalExpected=expected.values.fold<double>(0,(s,v)=>s+v),totalActual=actual.values.fold<double>(0,(s,v)=>s+v);final costVariance=rows.fold<double>(0,(s,r)=>s+(r['cost'] as double));return {'site':site.name,'rows':rows,'expected':totalExpected,'actual':totalActual,'cost':costVariance};}).toList();
   final averageMaterialCostPerMeal=allMeals>0?rawCost/allMeals:0.0;
   final rows=<Widget>[
     const Text('تقرير الوجبات والإيرادات',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
