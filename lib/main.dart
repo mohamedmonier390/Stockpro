@@ -16,69 +16,35 @@ Future<void> main() async {
 }
 class MonierBrand extends StatelessWidget{final double size;final bool light;const MonierBrand({super.key,this.size=70,this.light=false});@override Widget build(BuildContext c)=>Column(mainAxisSize:MainAxisSize.min,children:[SizedBox(width:size,height:size,child:Stack(alignment:Alignment.center,children:[Text('M',style:TextStyle(fontSize:size*.82,fontWeight:FontWeight.w900,color:light?Colors.white:const Color(0xff092d50))),Positioned(right:size*.12,bottom:size*.12,child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:[for(int i=1;i<=3;i++)Container(width:size*.09,height:size*.12*i,margin:EdgeInsets.only(left:size*.025),decoration:BoxDecoration(color:const Color(0xff21a447),borderRadius:BorderRadius.circular(size*.02)))]))])),Text('MONIER',style:TextStyle(fontSize:size*.23,fontWeight:FontWeight.w900,letterSpacing:size*.055,color:light?Colors.white:const Color(0xff092d50))),]);}
 
-class App extends StatelessWidget {
+class App extends StatefulWidget {
   const App({super.key});
-  @override
-  Widget build(BuildContext c) {
-    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xff087c68));
-    return MaterialApp(
-      title: 'StockPro Business',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: scheme,
-        scaffoldBackgroundColor: const Color(0xfff4f7f8),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          foregroundColor: Color(0xff153b3a),
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-        ),
-        cardTheme: CardTheme(
-          color: Colors.white,
-          elevation: 0,
-          margin: const EdgeInsets.symmetric(vertical: 6),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: Color(0xffe5eceb)),
-          ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: const Color(0xfff7faf9),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xffdce6e4)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: scheme.primary, width: 1.6),
-          ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        ),
-        navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: Colors.white,
-          indicatorColor: scheme.primaryContainer,
-        ),
-        snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          ),
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        ),
-        dialogTheme: DialogTheme(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        ),
-      ),
-      home: const AnimatedSplash(),
-    );
+  @override State<App> createState()=>_AppState();
+}
+class _AppState extends State<App> {
+  static final ValueNotifier<ThemeMode> stockProTheme = ValueNotifier(ThemeMode.light);
+  @override void initState(){super.initState();_loadTheme();}
+  Future<void> _loadTheme()async{final p=await SharedPreferences.getInstance();stockProTheme.value=p.getBool('stockproDarkTheme')==true?ThemeMode.dark:ThemeMode.light;}
+  Future<void> _setTheme(ThemeMode mode)async{stockProTheme.value=mode;final p=await SharedPreferences.getInstance();await p.setBool('stockproDarkTheme',mode==ThemeMode.dark);}
+  ThemeData _makeTheme(ColorScheme scheme,{required bool dark})=>ThemeData(
+    useMaterial3:true,colorScheme:scheme,
+    scaffoldBackgroundColor:dark?const Color(0xff10191c):const Color(0xfff4f7f8),
+    appBarTheme:AppBarTheme(backgroundColor:dark?const Color(0xff172326):Colors.white,foregroundColor:dark?Colors.white:const Color(0xff153b3a),surfaceTintColor:Colors.transparent,elevation:0),
+    cardTheme:CardTheme(color:dark?const Color(0xff1c2a2e):Colors.white,elevation:0,margin:const EdgeInsets.symmetric(vertical:6),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18),side:BorderSide(color:dark?const Color(0xff34464a):const Color(0xffe5eceb)))),
+    inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:dark?const Color(0xff202d31):const Color(0xfff7faf9),border:OutlineInputBorder(borderRadius:BorderRadius.circular(14)),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide(color:dark?const Color(0xff405257):const Color(0xffdce6e4))),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide(color:scheme.primary,width:1.6)),contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:13)),
+    navigationBarTheme:NavigationBarThemeData(backgroundColor:dark?const Color(0xff172326):Colors.white,indicatorColor:scheme.primaryContainer),
+    snackBarTheme:const SnackBarThemeData(behavior:SnackBarBehavior.floating),
+    filledButtonTheme:FilledButtonThemeData(style:FilledButton.styleFrom(shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)),padding:const EdgeInsets.symmetric(horizontal:16,vertical:12))),
+    outlinedButtonTheme:OutlinedButtonThemeData(style:OutlinedButton.styleFrom(shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)))),
+    dialogTheme:DialogTheme(backgroundColor:dark?const Color(0xff1c2a2e):null,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22))),
+  );
+  @override Widget build(BuildContext c){
+    final lightScheme=ColorScheme.fromSeed(seedColor:const Color(0xff087c68),brightness:Brightness.light);
+    final darkScheme=ColorScheme.fromSeed(seedColor:const Color(0xff087c68),brightness:Brightness.dark);
+    return ValueListenableBuilder<ThemeMode>(valueListenable:stockProTheme,builder:(context,mode,_)=>MaterialApp(
+      title:'StockPro Business',debugShowCheckedModeBanner:false,
+      theme:_makeTheme(lightScheme,dark:false),darkTheme:_makeTheme(darkScheme,dark:true),themeMode:mode,
+      home:const AnimatedSplash(),
+    ));
   }
 }
 class LoginScreen extends StatefulWidget{const LoginScreen({super.key});@override State<LoginScreen> createState()=>LoginState();}
@@ -339,6 +305,7 @@ Widget build(BuildContext c) {
           const Flexible(child: Text('StockPro | التغذية', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
         ]),
         actions: [
+          IconButton(tooltip: Theme.of(context).brightness==Brightness.dark?'الوضع الفاتح':'الوضع الداكن', icon: Icon(Theme.of(context).brightness==Brightness.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined), onPressed: () async {final next=Theme.of(context).brightness==Brightness.dark?ThemeMode.light:ThemeMode.dark;_AppState.stockProTheme.value=next;final prefs=await SharedPreferences.getInstance();await prefs.setBool('stockproDarkTheme',next==ThemeMode.dark);}),
           IconButton(tooltip: 'حول StockPro', icon: const Icon(Icons.info_outline), onPressed: showStockProAbout),
           IconButton(tooltip: 'تسجيل الخروج', icon: const Icon(Icons.logout), onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen()))),
         ],
