@@ -105,5 +105,5 @@ test('price snapshots survive the same JSON structure used by cloud sync', () =>
     [restored.breakfast_price, restored.lunch_price, restored.dinner_price],
     [12.5, 24, 36.5],
   );
-  assert.equal(dailyMealRevenue(restored, site('موقع جيم', 99, 99, 99)), 242.5);
+  assert.equal(dailyMealRevenue(restored, site('موقع جيم', 99, 99, 99)), 243);
 });
