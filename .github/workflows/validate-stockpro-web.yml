@@ -18,12 +18,16 @@ jobs:
         with:
           node-version: 22
       - name: JavaScript syntax
-        run: node --check web/app.js
+        run: node --check web/app.js && node --check web/domain.js
+      - name: Daily meal price regression tests
+        run: node --test web/tests/domain.test.cjs
       - name: Check page and modules
         run: |
           test -f web/index.html
           test -f web/styles.css
           test -f web/app.js
+          test -f web/domain.js
+          test -f web/tests/domain.test.cjs
           grep -q 'id="menuBtn"' web/index.html
           grep -q 'id="connectionBadge"' web/index.html
           grep -q 'id="dateLabel"' web/index.html
@@ -31,6 +35,8 @@ jobs:
           grep -q 'id="emailInput"' web/index.html
           grep -q 'id="passwordInput"' web/index.html
           grep -q 'id="authMessage"' web/index.html
+          grep -q 'domain.js' web/index.html
+          grep -q 'StockProDomain.dailyMealRevenue' web/app.js
           grep -q 'company_data_snapshots' web/app.js
           grep -q 'signInWithPassword' web/app.js
           echo "Login form, authentication, and snapshot integration markers verified."
