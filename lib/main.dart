@@ -16,69 +16,35 @@ Future<void> main() async {
 }
 class MonierBrand extends StatelessWidget{final double size;final bool light;const MonierBrand({super.key,this.size=70,this.light=false});@override Widget build(BuildContext c)=>Column(mainAxisSize:MainAxisSize.min,children:[SizedBox(width:size,height:size,child:Stack(alignment:Alignment.center,children:[Text('M',style:TextStyle(fontSize:size*.82,fontWeight:FontWeight.w900,color:light?Colors.white:const Color(0xff092d50))),Positioned(right:size*.12,bottom:size*.12,child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:[for(int i=1;i<=3;i++)Container(width:size*.09,height:size*.12*i,margin:EdgeInsets.only(left:size*.025),decoration:BoxDecoration(color:const Color(0xff21a447),borderRadius:BorderRadius.circular(size*.02)))]))])),Text('MONIER',style:TextStyle(fontSize:size*.23,fontWeight:FontWeight.w900,letterSpacing:size*.055,color:light?Colors.white:const Color(0xff092d50))),]);}
 
-class App extends StatelessWidget {
+class App extends StatefulWidget {
   const App({super.key});
-  @override
-  Widget build(BuildContext c) {
-    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xff087c68));
-    return MaterialApp(
-      title: 'StockPro Business',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: scheme,
-        scaffoldBackgroundColor: const Color(0xfff4f7f8),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          foregroundColor: Color(0xff153b3a),
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-        ),
-        cardTheme: CardTheme(
-          color: Colors.white,
-          elevation: 0,
-          margin: const EdgeInsets.symmetric(vertical: 6),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: Color(0xffe5eceb)),
-          ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: const Color(0xfff7faf9),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xffdce6e4)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: scheme.primary, width: 1.6),
-          ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        ),
-        navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: Colors.white,
-          indicatorColor: scheme.primaryContainer,
-        ),
-        snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          ),
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        ),
-        dialogTheme: DialogTheme(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        ),
-      ),
-      home: const AnimatedSplash(),
-    );
+  @override State<App> createState()=>_AppState();
+}
+class _AppState extends State<App> {
+  static final ValueNotifier<ThemeMode> stockProTheme = ValueNotifier(ThemeMode.light);
+  @override void initState(){super.initState();_loadTheme();}
+  Future<void> _loadTheme()async{final p=await SharedPreferences.getInstance();stockProTheme.value=p.getBool('stockproDarkTheme')==true?ThemeMode.dark:ThemeMode.light;}
+  Future<void> _setTheme(ThemeMode mode)async{stockProTheme.value=mode;final p=await SharedPreferences.getInstance();await p.setBool('stockproDarkTheme',mode==ThemeMode.dark);}
+  ThemeData _makeTheme(ColorScheme scheme,{required bool dark})=>ThemeData(
+    useMaterial3:true,colorScheme:scheme,
+    scaffoldBackgroundColor:dark?const Color(0xff10191c):const Color(0xfff4f7f8),
+    appBarTheme:AppBarTheme(backgroundColor:dark?const Color(0xff172326):Colors.white,foregroundColor:dark?Colors.white:const Color(0xff153b3a),surfaceTintColor:Colors.transparent,elevation:0),
+    cardTheme:CardTheme(color:dark?const Color(0xff1c2a2e):Colors.white,elevation:0,margin:const EdgeInsets.symmetric(vertical:6),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18),side:BorderSide(color:dark?const Color(0xff34464a):const Color(0xffe5eceb)))),
+    inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:dark?const Color(0xff202d31):const Color(0xfff7faf9),border:OutlineInputBorder(borderRadius:BorderRadius.circular(14)),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide(color:dark?const Color(0xff405257):const Color(0xffdce6e4))),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide(color:scheme.primary,width:1.6)),contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:13)),
+    navigationBarTheme:NavigationBarThemeData(backgroundColor:dark?const Color(0xff172326):Colors.white,indicatorColor:scheme.primaryContainer),
+    snackBarTheme:const SnackBarThemeData(behavior:SnackBarBehavior.floating),
+    filledButtonTheme:FilledButtonThemeData(style:FilledButton.styleFrom(shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)),padding:const EdgeInsets.symmetric(horizontal:16,vertical:12))),
+    outlinedButtonTheme:OutlinedButtonThemeData(style:OutlinedButton.styleFrom(shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)))),
+    dialogTheme:DialogTheme(backgroundColor:dark?const Color(0xff1c2a2e):null,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22))),
+  );
+  @override Widget build(BuildContext c){
+    final lightScheme=ColorScheme.fromSeed(seedColor:const Color(0xff087c68),brightness:Brightness.light);
+    final darkScheme=ColorScheme.fromSeed(seedColor:const Color(0xff087c68),brightness:Brightness.dark);
+    return ValueListenableBuilder<ThemeMode>(valueListenable:stockProTheme,builder:(context,mode,_)=>MaterialApp(
+      title:'StockPro Business',debugShowCheckedModeBanner:false,
+      theme:_makeTheme(lightScheme,dark:false),darkTheme:_makeTheme(darkScheme,dark:true),themeMode:mode,
+      home:const AnimatedSplash(),
+    ));
   }
 }
 class LoginScreen extends StatefulWidget{const LoginScreen({super.key});@override State<LoginScreen> createState()=>LoginState();}
@@ -261,6 +227,18 @@ class Site{String name,client;double b,l,d;Site(this.name,this.client,this.b,thi
 class Day{String site;DateTime date;int b,l,d,e;String id;Day(this.site,this.date,this.b,this.l,this.d,this.e,{String? id}):id=id??DateTime.now().microsecondsSinceEpoch.toString();Map j()=>{'s':site,'t':date.toIso8601String(),'b':b,'l':l,'d':d,'e':e,'id':id};}
 class Item{String n,code,unit;double cost,q,min;Item(this.n,this.code,this.unit,this.cost,this.q,this.min);Map j()=>{'n':n,'c':code,'u':unit,'cost':cost,'q':q,'min':min};}
 class Movement{String item,type,note,warehouse,ref;double qty;DateTime date;double? unitCost;Movement(this.item,this.type,this.qty,this.note,this.date,[this.warehouse='',this.ref='',this.unitCost]);Map j()=>{'i':item,'t':type,'q':qty,'n':note,'d':date.toIso8601String(),'w':warehouse,'ref':ref,'cost':unitCost};}
+
+/// Values a stock movement at its saved unit cost, falling back only for legacy records.
+double movementValue(Movement movement, double fallbackUnitCost) =>
+    movement.qty * (movement.unitCost ?? fallbackUnitCost);
+
+/// Positive values mean manual site issues cost more than recipe-based expected usage.
+double siteIssueCostVariance({
+  required double actualIssueCost,
+  required double expectedQuantity,
+  required double currentUnitCost,
+}) =>
+    actualIssueCost - (expectedQuantity * currentUnitCost);
 class Recipe{String item,meal;double qty;Recipe(this.item,this.meal,this.qty);Map j()=>{'i':item,'m':meal,'q':qty};}
 class Warehouse{String name,site,manager;bool main;Warehouse(this.name,this.site,this.manager,this.main);Map j()=>{'n':name,'s':site,'m':manager,'main':main};}
 class Expense{String id,site,category,note;DateTime date;double amount;Expense(this.id,this.site,this.category,this.note,this.date,this.amount);Map j()=>{'id':id,'s':site,'c':category,'n':note,'d':date.toIso8601String(),'a':amount};factory Expense.fromMap(dynamic x)=>Expense(x['id']??DateTime.now().microsecondsSinceEpoch.toString(),x['s']??'',x['c']??'أخرى',x['n']??'',DateTime.tryParse(x['d']??'')??DateTime.now(),(x['a'] as num?)?.toDouble()??0);}
@@ -295,7 +273,7 @@ int get mealTotal=>days.where((x)=>today(x.date)).fold(0,(a,x)=>a+x.b+x.l+x.d+x.
 double get revToday=>days.where((x)=>today(x.date)).fold(0.0,(a,x)=>a+rev(x));
 double get stock=>items.fold(0.0,(a,x)=>a+x.q*x.cost);
 bool can(String module)=>users.firstWhere((u)=>u.name==activeUser,orElse:()=>AppUser(activeUser,'',false,{})).admin||users.firstWhere((u)=>u.name==activeUser,orElse:()=>AppUser(activeUser,'',false,{})).permissions.contains(module);void siteAdd(Site x){setState(()=>sites.add(x));save();}void dayAdd(Day x){setState(()=>days.add(x));save();}void itemAdd(Item x){stockBalances.putIfAbsent(mainWarehouse.name,()=>{});stockBalances[mainWarehouse.name]![x.n]=x.q;setState(()=>items.add(x));save();}Warehouse get mainWarehouse=>warehouses.firstWhere((w)=>w.main,orElse:()=>warehouses.first);double balance(Item item,String warehouse)=>stockBalances[warehouse]?[item.n]??0;void setBalance(Item item,String warehouse,double value){stockBalances.putIfAbsent(warehouse,()=>{});stockBalances[warehouse]![item.n]=value;if(warehouse==mainWarehouse.name)item.q=value;}
- double movementCost(Movement m){final item=items.firstWhere((i)=>i.n==m.item,orElse:()=>Item(m.item,'','',0,0,0));return m.qty*(m.unitCost??item.cost);}
+ double movementCost(Movement m){final item=items.firstWhere((i)=>i.n==m.item,orElse:()=>Item(m.item,'','',0,0,0));return movementValue(m,item.cost);}
  String? movementSite(Movement m){if(m.type=='استهلاك وجبات'&&m.note.startsWith('موقع: '))return m.note.substring(6).split(' • ').first.trim();final wh=warehouses.where((w)=>w.name==m.warehouse).firstOrNull;if(wh!=null&&!wh.main&&wh.site.isNotEmpty&&wh.site!='كل الشركة')return wh.site;return null;}
  bool isSiteConsumption(Movement m){if(m.type=='استهلاك وجبات'||m.type=='صرف للموقع')return true;if(m.type=='صرف'){final wh=warehouses.where((w)=>w.name==m.warehouse).firstOrNull;return wh!=null&&!wh.main&&wh.site.isNotEmpty&&wh.site!='كل الشركة';}return false;}
  List<Movement> siteCostMovements(String site,DateTime from,DateTime to){final start=DateTime(from.year,from.month,from.day),end=DateTime(to.year,to.month,to.day);return movements.where((m){final d=DateTime(m.date.year,m.date.month,m.date.day);return isSiteConsumption(m)&&movementSite(m)==site&&!d.isBefore(start)&&!d.isAfter(end);}).toList();}
@@ -327,6 +305,7 @@ Widget build(BuildContext c) {
           const Flexible(child: Text('StockPro | التغذية', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
         ]),
         actions: [
+          IconButton(tooltip: Theme.of(context).brightness==Brightness.dark?'الوضع الفاتح':'الوضع الداكن', icon: Icon(Theme.of(context).brightness==Brightness.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined), onPressed: () async {final next=Theme.of(context).brightness==Brightness.dark?ThemeMode.light:ThemeMode.dark;_AppState.stockProTheme.value=next;final prefs=await SharedPreferences.getInstance();await prefs.setBool('stockproDarkTheme',next==ThemeMode.dark);}),
           IconButton(tooltip: 'حول StockPro', icon: const Icon(Icons.info_outline), onPressed: showStockProAbout),
           IconButton(tooltip: 'تسجيل الخروج', icon: const Icon(Icons.logout), onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen()))),
         ],
@@ -819,7 +798,7 @@ Widget reportPage(){
   rawCost=visibleSites.fold<double>(0,(sum,site)=>sum+siteMaterialCost(site.name,from,to));
   final allMeals=breakfast+lunch+dinner+extra;
   final siteCostRanking=visibleSites.map((site){final siteCost=siteMaterialCost(site.name,from,to);return MapEntry(site.name,siteCost);}).toList()..sort((a,b)=>b.value.compareTo(a.value));
-  final varianceSites=visibleSites.map((site){final expected=expectedSiteConsumption(site.name,from,to),actual=actualSiteIssues(site.name,from,to);final allItems={...expected.keys,...actual.keys};final rows=allItems.map((item){final e=expected[item]??0.0,a=actual[item]??0.0,d=a-e;return {'item':item,'expected':e,'actual':a,'difference':d,'percent':e>0?d/e*100:null,'cost':d*item.cost};}).toList()..sort((a,b)=>(b['cost'] as double).compareTo(a['cost'] as double));final totalExpected=expected.values.fold<double>(0,(s,v)=>s+v),totalActual=actual.values.fold<double>(0,(s,v)=>s+v);final costVariance=rows.fold<double>(0,(s,r)=>s+(r['cost'] as double));return {'site':site.name,'rows':rows,'expected':totalExpected,'actual':totalActual,'cost':costVariance};}).toList();
+  final varianceSites=visibleSites.map((site){final expected=expectedSiteConsumption(site.name,from,to),actual=actualSiteIssues(site.name,from,to);final issueMovements=manualSiteIssueMovements(site.name,from,to);final actualCostByItem=<Item,double>{};for(final m in issueMovements){final item=items.where((i)=>i.n==m.item).firstOrNull;if(item!=null)actualCostByItem[item]=(actualCostByItem[item]??0)+movementCost(m);}final allItems={...expected.keys,...actual.keys};final rows=allItems.map((item){final e=expected[item]??0.0,a=actual[item]??0.0,d=a-e;final actualCost=actualCostByItem[item]??(a*item.cost);return {'item':item,'expected':e,'actual':a,'difference':d,'percent':e>0?d/e*100:null,'cost':siteIssueCostVariance(actualIssueCost:actualCost,expectedQuantity:e,currentUnitCost:item.cost)};}).toList()..sort((a,b)=>(b['cost'] as double).abs().compareTo((a['cost'] as double).abs()));final totalExpected=expected.values.fold<double>(0,(s,v)=>s+v),totalActual=actual.values.fold<double>(0,(s,v)=>s+v);final costVariance=rows.fold<double>(0,(s,r)=>s+(r['cost'] as double));return {'site':site.name,'rows':rows,'expected':totalExpected,'actual':totalActual,'cost':costVariance};}).toList();
   final averageMaterialCostPerMeal=allMeals>0?rawCost/allMeals:0.0;
   final rows=<Widget>[
     const Text('تقرير الوجبات والإيرادات',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
