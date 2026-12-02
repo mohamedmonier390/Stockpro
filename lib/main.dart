@@ -263,6 +263,44 @@ class Item{String n,code,unit;double cost,q,min;Item(this.n,this.code,this.unit,
 class Movement{String item,type,note,warehouse,ref;double qty;DateTime date;double? unitCost;Movement(this.item,this.type,this.qty,this.note,this.date,[this.warehouse='',this.ref='',this.unitCost]);Map j()=>{'i':item,'t':type,'q':qty,'n':note,'d':date.toIso8601String(),'w':warehouse,'ref':ref,'cost':unitCost};}
 class Recipe{String item,meal;double qty;Recipe(this.item,this.meal,this.qty);Map j()=>{'i':item,'m':meal,'q':qty};}
 class Warehouse{String name,site,manager;bool main;Warehouse(this.name,this.site,this.manager,this.main);Map j()=>{'n':name,'s':site,'m':manager,'main':main};}
+
+class LowStockAlert {
+  final Item item;
+  final Warehouse warehouse;
+  final double quantity;
+
+  const LowStockAlert({
+    required this.item,
+    required this.warehouse,
+    required this.quantity,
+  });
+}
+
+/// Finds low-stock item balances separately for each warehouse.
+/// A missing balance entry means the item has not been tracked in that warehouse yet.
+List<LowStockAlert> findLowStockAlerts({
+  required Iterable<Item> items,
+  required Iterable<Warehouse> warehouses,
+  required Map<String, Map<String, double>> stockBalances,
+}) {
+  final alerts = <LowStockAlert>[];
+  for (final warehouse in warehouses) {
+    final warehouseBalances = stockBalances[warehouse.name];
+    if (warehouseBalances == null) continue;
+
+    for (final item in items) {
+      final quantity = warehouseBalances[item.n];
+      if (quantity != null && quantity <= item.min) {
+        alerts.add(LowStockAlert(
+          item: item,
+          warehouse: warehouse,
+          quantity: quantity,
+        ));
+      }
+    }
+  }
+  return alerts;
+}
 class Expense{String id,site,category,note;DateTime date;double amount;Expense(this.id,this.site,this.category,this.note,this.date,this.amount);Map j()=>{'id':id,'s':site,'c':category,'n':note,'d':date.toIso8601String(),'a':amount};factory Expense.fromMap(dynamic x)=>Expense(x['id']??DateTime.now().microsecondsSinceEpoch.toString(),x['s']??'',x['c']??'أخرى',x['n']??'',DateTime.tryParse(x['d']??'')??DateTime.now(),(x['a'] as num?)?.toDouble()??0);}
 class AppUser {
   String name, pin;
@@ -274,7 +312,7 @@ class AppUser {
 }
 class AuditEntry{String user,action,entity,details;DateTime date;AuditEntry(this.user,this.action,this.entity,this.details,this.date);Map j()=>{'u':user,'a':action,'e':entity,'d':details,'t':date.toIso8601String()};factory AuditEntry.fromMap(dynamic x)=>AuditEntry(x['u']??'',x['a']??'',x['e']??'',x['d']??'',DateTime.tryParse(x['t']??'')??DateTime.now());}
 class Hub extends StatefulWidget{const Hub({super.key});@override State<Hub> createState()=>HState();}
-class HState extends State<Hub>{RealtimeChannel? _companyRealtimeChannel; bool _companyRealtimeStarted=false;int tab=0;bool ready=false;DateTime reportFrom=DateTime(DateTime.now().year,DateTime.now().month,1);DateTime reportTo=DateTime.now();final sites=<Site>[];final days=<Day>[];final items=<Item>[];final movements=<Movement>[];final recipes=<Recipe>[];final warehouses=<Warehouse>[];final users=<AppUser>[];final auditLogs=<AuditEntry>[];final expenses=<Expense>[];final stockBalances=<String,Map<String,double>>{};String activeUser='المدير';double wasteAlertThreshold=5;Map<String,dynamic> wasteAlertReviews={};AppUser get current=>users.firstWhere((u)=>u.name==activeUser,orElse:()=>AppUser(activeUser,'',false,{}));List<Site> get visibleSites=>current.admin?sites:sites.where((s)=>current.sites.contains(s.name)).toList();List<Warehouse> get visibleWarehouses=>current.admin?warehouses:warehouses.where((w)=>current.warehouses.contains(w.name)).toList();List<Day> get visibleDays=>current.admin?days:days.where((x)=>current.sites.contains(x.site)).toList();List<Movement> get visibleMovements=>current.admin?movements:movements.where((m)=>current.warehouses.contains(m.warehouse)).toList();List<Item> get visibleItems=>current.admin||visibleWarehouses.isNotEmpty?items:[];double visibleBalance(Item item)=>visibleWarehouses.fold(0.0,(sum,w)=>sum+balance(item,w.name));double get visibleStock=>visibleItems.fold(0.0,(sum,item)=>sum+visibleBalance(item)*item.cost);int get visibleLowStockCount=>visibleItems.where((item)=>visibleBalance(item)<=item.min).length;
+class HState extends State<Hub>{RealtimeChannel? _companyRealtimeChannel; bool _companyRealtimeStarted=false;int tab=0;bool ready=false;DateTime reportFrom=DateTime(DateTime.now().year,DateTime.now().month,1);DateTime reportTo=DateTime.now();final sites=<Site>[];final days=<Day>[];final items=<Item>[];final movements=<Movement>[];final recipes=<Recipe>[];final warehouses=<Warehouse>[];final users=<AppUser>[];final auditLogs=<AuditEntry>[];final expenses=<Expense>[];final stockBalances=<String,Map<String,double>>{};String activeUser='المدير';double wasteAlertThreshold=5;Map<String,dynamic> wasteAlertReviews={};AppUser get current=>users.firstWhere((u)=>u.name==activeUser,orElse:()=>AppUser(activeUser,'',false,{}));List<Site> get visibleSites=>current.admin?sites:sites.where((s)=>current.sites.contains(s.name)).toList();List<Warehouse> get visibleWarehouses=>current.admin?warehouses:warehouses.where((w)=>current.warehouses.contains(w.name)).toList();List<Day> get visibleDays=>current.admin?days:days.where((x)=>current.sites.contains(x.site)).toList();List<Movement> get visibleMovements=>current.admin?movements:movements.where((m)=>current.warehouses.contains(m.warehouse)).toList();List<Item> get visibleItems=>current.admin||visibleWarehouses.isNotEmpty?items:[];double visibleBalance(Item item)=>visibleWarehouses.fold(0.0,(sum,w)=>sum+balance(item,w.name));double get visibleStock=>visibleItems.fold(0.0,(sum,item)=>sum+visibleBalance(item)*item.cost);List<LowStockAlert> get visibleLowStockAlerts=>findLowStockAlerts(items:visibleItems,warehouses:visibleWarehouses,stockBalances:stockBalances);int get visibleLowStockCount=>visibleLowStockAlerts.length;
 Future<void> load()async{final p=await SharedPreferences.getInstance();sites.clear();days.clear();items.clear();movements.clear();recipes.clear();warehouses.clear();users.clear();auditLogs.clear();expenses.clear();stockBalances.clear();try{sites.addAll((jsonDecode(p.getString('sites')??'[]') as List).map((x)=>Site(x['n'],x['c'],(x['b'] as num).toDouble(),(x['l'] as num).toDouble(),(x['d'] as num).toDouble())));days.addAll((jsonDecode(p.getString('days')??'[]') as List).map((x)=>Day(x['s'],DateTime.parse(x['t']),x['b'],x['l'],x['d'],x['e'],id:x['id']??'')));items.addAll((jsonDecode(p.getString('items')??'[]') as List).map((x)=>Item(x['n'],x['c'],x['u'],(x['cost'] as num).toDouble(),(x['q'] as num).toDouble(),(x['min'] as num).toDouble())));movements.addAll((jsonDecode(p.getString('movements')??'[]') as List).map((x)=>Movement(x['i'],x['t'],(x['q'] as num).toDouble(),x['n'],DateTime.parse(x['d']),x['w']??'',x['ref']??'',(x['cost'] as num?)?.toDouble())));recipes.addAll((jsonDecode(p.getString('recipes')??'[]') as List).map((x)=>Recipe(x['i'],x['m'],(x['q'] as num).toDouble())));warehouses.addAll((jsonDecode(p.getString('warehouses')??'[]') as List).map((x)=>Warehouse(x['n'],x['s']??'',x['m']??'',x['main']??false)));users.addAll((jsonDecode(p.getString('users')??'[]') as List).map((x)=>AppUser(x['n'],x['pin']??'',x['admin']??false,Set<String>.from(x['p']??AppUser.modules),Set<String>.from(x['sites']??[]),Set<String>.from(x['warehouses']??[]))));
 auditLogs.addAll((jsonDecode(p.getString('auditLogs')??'[]') as List).map((x)=>AuditEntry.fromMap(x)));expenses.addAll((jsonDecode(p.getString('expenses')??'[]') as List).map((x)=>Expense.fromMap(x)));activeUser=p.getString('activeUser')??'المدير';final rawThreshold=p.get('wasteAlertThreshold');wasteAlertThreshold=(rawThreshold is num?rawThreshold.toDouble():double.tryParse(rawThreshold?.toString()??'')??5).clamp(1,100).toDouble();try{final rawReviews=jsonDecode(p.getString('wasteAlertReviews')??'{}');if(rawReviews is Map)wasteAlertReviews=Map<String,dynamic>.from(rawReviews);}catch(_){}
 if(users.isEmpty){users.add(AppUser('المدير','',true,Set<String>.from(AppUser.modules)));}
@@ -648,7 +686,7 @@ Widget dashboard() {
       const Text('نظرة عامة', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xff153b3a))),
       metric('عدد المواقع', visibleSites.length.toString(), Icons.apartment),
       metric('عدد الخامات', visibleItems.length.toString(), Icons.inventory_2),
-      metric('خامات وصلت حد التنبيه', visibleLowStockCount.toString(), Icons.warning_amber_rounded),
+      metric('تنبيهات المخزون حسب المخزن', visibleLowStockCount.toString(), Icons.warning_amber_rounded),
       metric('قيمة المخزون', cash(visibleStock), Icons.warehouse),
       Card(
         color: wasteAlerts.isEmpty ? const Color(0xffeaf7ef) : const Color(0xfffff3e5),
@@ -728,7 +766,11 @@ Widget itemPage() => ListView(
     ...visibleItems.map((x) => Card(
       child: ListTile(
         title: Text(x.n),
-        subtitle: Text(x.code + ' | ' + x.unit + ' | حد التنبيه ' + qtyText(x.min) + '\n' + visibleWarehouses.map((w) => w.name + ': ' + qtyText(balance(x, w.name))).join(' | ')),
+        subtitle: Text(x.code + ' | ' + x.unit + ' | حد التنبيه ' + qtyText(x.min) + '\n' + visibleWarehouses.map((w) {
+          final quantity = balance(x, w.name);
+          final tracked = stockBalances[w.name]?.containsKey(x.n) ?? false;
+          return w.name + ': ' + qtyText(quantity) + (tracked && quantity <= x.min ? ' ⚠️ منخفض' : '');
+        }).join(' | ')),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           Column(mainAxisSize: MainAxisSize.min, children: [
             Text(qtyText(visibleWarehouses.fold(0.0, (sum, w) => sum + balance(x, w.name))) + ' ' + x.unit),
