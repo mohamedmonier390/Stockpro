@@ -438,6 +438,32 @@ Widget dashboard() {
       metric('عدد المواقع', visibleSites.length.toString(), Icons.apartment),
       metric('عدد الخامات', visibleItems.length.toString(), Icons.inventory_2),
       metric('تنبيهات المخزون حسب المخزن', visibleLowStockCount.toString(), Icons.warning_amber_rounded),
+      if (visibleLowStockAlerts.isNotEmpty)
+        Card(
+          child: Column(
+            children: [
+              const ListTile(
+                leading: Icon(Icons.warning_amber_rounded, color: Colors.deepOrange),
+                title: Text('تفاصيل الخامات منخفضة المخزون'),
+                subtitle: Text('كل تنبيه مرتبط بالمخزن الذي وصل إلى حد التنبيه'),
+              ),
+              ...visibleLowStockAlerts.take(5).map((alert) => ListTile(
+                dense: true,
+                title: Text(alert.item.n),
+                subtitle: Text(alert.warehouse.name),
+                trailing: Text(
+                  qtyText(alert.quantity) + ' / حد ' + qtyText(alert.item.min) + ' ' + alert.item.unit,
+                  style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.w600),
+                ),
+              )),
+              if (visibleLowStockAlerts.length > 5)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text('و' + (visibleLowStockAlerts.length - 5).toString() + ' تنبيهات أخرى'),
+                ),
+            ],
+          ),
+        ),
       metric('قيمة المخزون', cash(visibleStock), Icons.warehouse),
       const SizedBox(height: 8),
       const Text('إجراءات سريعة', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xff153b3a))),
