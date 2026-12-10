@@ -34,6 +34,26 @@ void main() {
       expect(legacyDay.dinnerPrice, isNull);
     });
 
+    test('backfills missing prices on an edited legacy day without replacing saved prices', () {
+      final legacyDay = Day.fromMap({
+        's': 'موقع باء',
+        't': date.toIso8601String(),
+        'b': 2,
+        'l': 3,
+        'd': 4,
+        'e': 0,
+        'bp': 9,
+      });
+      final currentContract = Site('موقع باء', 'عميل', 12, 23, 34);
+
+      fillMissingMealPriceSnapshots(legacyDay, currentContract);
+
+      expect(legacyDay.breakfastPrice, 9);
+      expect(legacyDay.lunchPrice, 23);
+      expect(legacyDay.dinnerPrice, 34);
+      expect(dayRevenue(legacyDay, currentContract), 2 * 9 + 3 * 23 + 4 * 34);
+    });
+
     test('persists captured prices through the existing JSON backup format', () {
       final day = Day(
         'موقع جيم',
