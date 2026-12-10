@@ -54,6 +54,25 @@ void main() {
       expect(dayRevenue(legacyDay, currentContract), 2 * 9 + 3 * 23 + 4 * 34);
     });
 
+    test('does not overwrite any already captured prices during backfill', () {
+      final day = Day(
+        'موقع ألف',
+        date,
+        1,
+        1,
+        1,
+        0,
+        breakfastPrice: 10,
+        lunchPrice: 20,
+        dinnerPrice: 30,
+      );
+      fillMissingMealPriceSnapshots(day, Site('موقع ألف', 'عميل', 100, 200, 300));
+
+      expect(day.breakfastPrice, 10);
+      expect(day.lunchPrice, 20);
+      expect(day.dinnerPrice, 30);
+    });
+
     test('persists captured prices through the existing JSON backup format', () {
       final day = Day(
         'موقع جيم',
