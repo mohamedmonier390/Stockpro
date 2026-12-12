@@ -273,6 +273,14 @@ class _AnimatedSplashState extends State<AnimatedSplash> with TickerProviderStat
 class Site{String name,client;double b,l,d;Site(this.name,this.client,this.b,this.l,this.d);Map j()=>{'n':name,'c':client,'b':b,'l':l,'d':d};}
 class Day{String site;DateTime date;int b,l,d,e;String id;double? breakfastPrice,lunchPrice,dinnerPrice;Day(this.site,this.date,this.b,this.l,this.d,this.e,{String? id,this.breakfastPrice,this.lunchPrice,this.dinnerPrice}):id=id??DateTime.now().microsecondsSinceEpoch.toString();Map j()=>{'s':site,'t':date.toIso8601String(),'b':b,'l':l,'d':d,'e':e,'id':id,'bp':breakfastPrice,'lp':lunchPrice,'dp':dinnerPrice};factory Day.fromMap(dynamic x)=>Day(x['s'],DateTime.parse(x['t']),x['b'],x['l'],x['d'],x['e'],id:x['id']??'',breakfastPrice:(x['bp'] as num?)?.toDouble(),lunchPrice:(x['lp'] as num?)?.toDouble(),dinnerPrice:(x['dp'] as num?)?.toDouble());}
 double dayRevenue(Day day,Site contract)=>day.b*(day.breakfastPrice??contract.b)+day.l*(day.lunchPrice??contract.l)+day.d*(day.dinnerPrice??contract.d);
+
+/// Backfills missing historical price snapshots when a legacy meal day is edited.
+/// Existing captured prices are intentionally preserved.
+void fillMissingMealPriceSnapshots(Day day, Site contract) {
+  day.breakfastPrice ??= contract.b;
+  day.lunchPrice ??= contract.l;
+  day.dinnerPrice ??= contract.d;
+}
 class Item{String n,code,unit;double cost,q,min;Item(this.n,this.code,this.unit,this.cost,this.q,this.min);Map j()=>{'n':n,'c':code,'u':unit,'cost':cost,'q':q,'min':min};}
 class Movement{String item,type,note,warehouse,ref;double qty;DateTime date;double? unitCost;Movement(this.item,this.type,this.qty,this.note,this.date,[this.warehouse='',this.ref='',this.unitCost]);Map j()=>{'i':item,'t':type,'q':qty,'n':note,'d':date.toIso8601String(),'w':warehouse,'ref':ref,'cost':unitCost};}
 bool canEditManualStockMovement(Movement movement) => movement.ref.isEmpty && const ['استلام','صرف','صرف للموقع'].contains(movement.type);
@@ -1077,7 +1085,7 @@ Future<void> dayDialog({Day? existing})async{
         for(final entry in need.entries){setBalance(entry.key,consumeWh.name,balance(entry.key,consumeWh.name)-entry.value);movements.add(Movement(entry.key.n,'استهلاك وجبات',entry.value,'موقع: '+chosen.name,DateTime.now(),consumeWh.name,record.id,entry.key.cost));}
       }else{
         movements.removeWhere((m)=>m.ref.isNotEmpty&&m.ref==existing.id);
-        if(existing.site!=chosen.name){existing.breakfastPrice=chosen.b;existing.lunchPrice=chosen.l;existing.dinnerPrice=chosen.d;}existing.site=chosen.name;existing.b=nb;existing.l=nl;existing.d=nd;existing.e=ne;
+        if(existing.site!=chosen.name){existing.breakfastPrice=chosen.b;existing.lunchPrice=chosen.l;existing.dinnerPrice=chosen.d;}else{fillMissingMealPriceSnapshots(existing,chosen);}existing.site=chosen.name;existing.b=nb;existing.l=nl;existing.d=nd;existing.e=ne;
         for(final entry in need.entries){setBalance(entry.key,consumeWh.name,balance(entry.key,consumeWh.name)-entry.value);movements.add(Movement(entry.key.n,'استهلاك وجبات',entry.value,'موقع: '+chosen.name,DateTime.now(),consumeWh.name,existing.id,entry.key.cost));}
       }
       addAudit(existing==null?'إضافة':'تعديل','تسجيل وجبات',chosen.name+' • إفطار '+nb.toString()+' / غداء '+nl.toString()+' / عشاء '+nd.toString());save();setState((){});Navigator.pop(x);
