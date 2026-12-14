@@ -24,26 +24,28 @@ This branch prepares the commercial release candidate. The current app is still 
 
 Do not describe cloud synchronization or subscription features as available until implemented, tested, and deployed.
 
-## Release artifacts
+## CI build status (not a production release)
 
-The GitHub Actions workflow builds:
-- Signed APK for direct Android installation.
-- Signed Android App Bundle (AAB) for Google Play submission.
+The current `.github/workflows/build-apk.yml` workflow:
+- Runs Flutter analysis and a single splash-to-login smoke test.
+- Builds one APK using CI debug signing.
+- Uploads that APK as a temporary GitHub Actions artifact.
 
-The Android application ID and release signing key must remain unchanged for upgrades to existing installations. The workflow depends on repository secrets:
-- `STOCKPRO_KEYSTORE_BASE64`
-- `STOCKPRO_KEYSTORE_PASSWORD`
+It does **not** currently build an Android App Bundle (AAB), use the persistent release keystore, or prove that the artifact can update an existing installation. A successful CI build is not a production signing or upgrade-compatibility check.
 
-**Never rotate or replace the signing key casually.** Back up the upload keystore and its password securely.
+Before distributing an upgrade, build with the exact existing release keystore and verify that its signing certificate matches the installed app. Never rotate or replace the signing key casually; back up the keystore and password securely. Do not publish a CI debug-signed artifact as a customer release.
 
 ## Build locally
 
 ```bash
 flutter pub get
 flutter analyze
+flutter test
 flutter build apk --release
 flutter build appbundle --release
 ```
+
+Local release builds must be configured with the correct persistent release signing key before distribution.
 
 ## Proposed pricing (not yet enabled in-app)
 
