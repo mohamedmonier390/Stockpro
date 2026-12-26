@@ -52,3 +52,16 @@ Use deterministic fixtures in the domain tests; do not use production records.
 ## Release gate
 
 Do not merge or deploy an accounting change until its regression tests pass and its report/export behavior is checked. Do not alter production data or apply database migrations as part of a code-only accounting fix.
+
+### Site-result reconciliation example
+
+Use a deterministic, non-production fixture to verify the site result components:
+
+| Component | Amount (EGP) |
+|---|---:|
+| Confirmed meal revenue | 680 |
+| Actual ingredient issue cost | 62 |
+| Separately recorded site expenses | 50 |
+| **Site result before any other explicitly modeled items** | **568** |
+
+Expected result = confirmed meal revenue − actual ingredient issue cost − separately recorded site expenses. Keep estimated/unknown revenue outside confirmed revenue, and do not substitute recipe-based expected cost for actual issue cost in this reconciliation. If the application includes additional result components, disclose and reconcile them separately rather than silently changing this formula.
