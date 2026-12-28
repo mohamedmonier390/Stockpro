@@ -26,15 +26,11 @@ Do not describe cloud synchronization or subscription features as available unti
 
 ## Release artifacts
 
-The GitHub Actions workflow builds:
-- Signed APK for direct Android installation.
-- Signed Android App Bundle (AAB) for Google Play submission.
+The current GitHub Actions workflow builds a release-mode APK using CI debug signing and uploads it as an artifact. It does **not** currently produce a persistently signed APK or an Android App Bundle (AAB).
 
-The Android application ID and release signing key must remain unchanged for upgrades to existing installations. The workflow depends on repository secrets:
-- `STOCKPRO_KEYSTORE_BASE64`
-- `STOCKPRO_KEYSTORE_PASSWORD`
+Do not install this CI APK as an in-place update over an existing release: its signing identity is not guaranteed to match the installed app. A production release workflow still needs the original, securely backed-up release keystore and passwords, plus explicit verification of the application ID and upgrade compatibility.
 
-**Never rotate or replace the signing key casually.** Back up the upload keystore and its password securely.
+The Android application ID and original release signing key must remain unchanged for upgrades to existing installations. Never rotate or replace the signing key casually.
 
 ## Build locally
 
